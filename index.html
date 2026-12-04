@@ -1,0 +1,2826 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Pixel Plays upstream license
+MIT License
+
+Copyright (c) 2026 Amir Mushich
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>灰钟地窟 · The Bell Vault</title>
+<link rel="canonical" href="https://ynot-labs.github.io/the-bell-vault/">
+<meta name="description" content="An original pixel-art dungeon shooter. Hunt ceiling crawlers, uncover hidden weapons, and silence the Hollow Warden. Play in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="灰钟地窟 · The Bell Vault">
+<meta property="og:description" content="An original pixel-art dungeon shooter. Hunt ceiling crawlers, uncover hidden weapons, and silence the Hollow Warden. Play in your browser.">
+<meta property="og:url" content="https://ynot-labs.github.io/the-bell-vault/">
+<meta property="og:site_name" content="The Bell Vault">
+<meta property="og:image" content="https://ynot-labs.github.io/the-bell-vault/assets/the-bell-vault-share-v1.jpg">
+<meta property="og:image:secure_url" content="https://ynot-labs.github.io/the-bell-vault/assets/the-bell-vault-share-v1.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="600">
+<meta property="og:image:alt" content="The Bell Vault title beside an upside-down crawler looming over a crossbow in a dim stone dungeon.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="灰钟地窟 · The Bell Vault">
+<meta name="twitter:description" content="An original pixel-art dungeon shooter. Hunt ceiling crawlers, uncover hidden weapons, and silence the Hollow Warden. Play in your browser.">
+<meta name="twitter:image" content="https://ynot-labs.github.io/the-bell-vault/assets/the-bell-vault-share-v1.jpg">
+<meta name="twitter:image:alt" content="The Bell Vault title beside an upside-down crawler looming over a crossbow in a dim stone dungeon.">
+<style>
+:root {
+  color-scheme: dark;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  background: #100e13;
+  color: #f0ded0;
+  --brass: #e6aa70;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+main { width: 100%; height: 100svh; display: grid; place-items: center; }
+#stage { position: relative; width: min(100vw, 133.33svh, 1600px); aspect-ratio: 4 / 3; isolation: isolate; overflow: hidden; }
+canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; outline: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+[data-playing="true"] canvas { cursor: none; }
+#overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; z-index: 4; background: linear-gradient(90deg,#100e16d9,#170e19a0 58%,#110d1480); overflow: auto; }
+.panel { width: min(100%,400px); padding: clamp(20px,5vw,36px); background: #1b1520f4; border: 1px solid #735744; border-top: 3px solid #d38b5f; box-shadow: 0 17px 78px #09070ca6, inset 0 0 0 4px #100d14; }
+h1 { margin: 0 0 10px; color: #f7e4d1; font: 700 clamp(28px,6vw,49px)/1.04 Georgia, serif; letter-spacing: .06em; }
+#panel-copy { margin: 0 0 21px; color: #c5a99f; font-size: 13px; line-height: 1.6; }
+button { font: inherit; font-size: 14px; font-weight: 650; line-height: 1.12; color: #f8ddc7; background: #251e2a; border: 1px solid #735745; cursor: pointer; }
+button:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid #ffba79; outline-offset: 3px; }
+#primary, #secondary { display: block; width: 100%; min-height: 42px; margin-top: 9px; text-align: left; padding: 9px 13px; }
+#primary { background: #a95542; border-color: #d78861; }
+#primary:hover { background: #be664c; }
+#secondary:hover { background: #3b2933; }
+#settings { margin-top: 17px; border-top: 1px solid #5a453e; padding-top: 12px; color: #d3bcb0; font-size: 11px; }
+summary { cursor: pointer; }
+.key-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 11px; margin-block: 12px; }
+kbd { color: #eeb47e; font-family: inherit; }
+label { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 25px; }
+input { width: 53%; accent-color: #d78057; }
+#results { display: flex; flex-wrap: wrap; gap: 7px 17px; margin: 0 0 14px; font-size: 12px; color: #eabc9c; }
+#hud { position: absolute; inset: 0; pointer-events: none; font-size: clamp(8px,1.30vw,13px); font-weight: 700; text-shadow: 1px 1px #131019; }
+.stage-status { position: absolute; top: 3%; left: 3%; max-width: 45%; display: grid; justify-items: start; gap: 3px; padding: 5px 9px 6px; border-left: 2px solid #a87c58; background: linear-gradient(90deg,#211821e0,#21182178); }
+#chapter { color: #f1c298; letter-spacing: .12em; text-transform: uppercase; }
+#objective { color: #e0c7b8; font-size: .91em; }
+#threats { display: flex; flex-wrap: wrap; gap: 4px; }
+#threats:empty { display: none; }
+#threats i { width: 5px; height: 5px; background: #e68c66; transform: rotate(45deg); }
+#boss-hud { position: absolute; inset: 3.2% 26% auto; text-align: center; color: #ffd8e9; letter-spacing: .11em; }
+.stage-status:has(~ #boss-hud:not([hidden])) { max-width: 24%; }
+.boss-track { margin-top: 4px; border: 1px solid #b6819a; height: clamp(6px,1.05vw,10px); background: #241624; padding: 1px; position: relative; }
+.boss-track::after { content: ''; position: absolute; inset: 1px; background: linear-gradient(90deg,transparent calc(39% - 1px),#382039 39%,transparent calc(39% + 1px),transparent calc(72% - 1px),#382039 72%,transparent calc(72% + 1px)); }
+.boss-track i { height: 100%; background: linear-gradient(90deg,#98536e,#db8caa); display: block; width: 100%; }
+#boss-phase { display: flex; justify-content: center; gap: 8px; margin-top: 5px; }
+#boss-phase i { width: 5px; height: 5px; transform: rotate(45deg); background: #322037; border: 1px solid #945a79; }
+#boss-phase i.active { background: #f2b6d0; border-color: #f2b6d0; }
+#notice { position: absolute; bottom: 22%; left: 50%; text-align: center; color: #ffdcab; letter-spacing: .09em; transform: translateX(-50%); white-space: nowrap; }
+#notice:not(:empty) { padding: 3px 7px; border-block: 1px solid #b890614a; background: #1e1623da; }
+#notice.reload { bottom: 11%; right: 3%; left: auto; transform: none; }
+#item-marker { position: absolute; white-space: nowrap; transform: translate(-50%,-100%); padding: 3px 6px; color: #271d24; background: #f6cf96; text-shadow: none; text-transform: uppercase; letter-spacing: .07em; box-shadow: 0 1px 0 #19121d; }
+#item-marker.cool { background: #b6ead5; }
+#item-marker::after { content: ''; position: absolute; left: calc(50% - 3px); top: 100%; border: 3px solid transparent; border-top-color: #f6cf96; }
+#item-marker.cool::after { border-top-color: #b6ead5; }
+.player-status { position: absolute; inset: auto 3% 3%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 7px; }
+.player-status small { display: block; color: #efc8a7; font-size: .87em; letter-spacing: .09em; text-transform: uppercase; margin-bottom: 4px; }
+.vitals,.ammo { width: fit-content; padding: 4px 7px 5px; border-top: 1px solid #be906b99; background: #1b131fdf; }
+.meter { display: flex; align-items: center; gap: 5px; }
+.med-cross { width: 10px; height: 10px; background: #f09b83; clip-path: polygon(32% 0,68% 0,68% 32%,100% 32%,100% 68%,68% 68%,68% 100%,32% 100%,32% 68%,0 68%,0 32%,32% 32%); }
+#health { display: flex; gap: 2px; }
+#health i { width: clamp(4px,1.02vw,11px); height: clamp(7px,1vw,10px); border: 1px solid #a75458; background: linear-gradient(90deg,#e0806a var(--fill),#432130 var(--fill)); }
+#health.danger i { border-color: #ed6554; }
+.ammo { text-align: right; justify-self: end; }
+.ammo-readout { display: flex; gap: 5px; justify-content: end; align-items: center; }
+#rounds { display: grid; grid-auto-flow: column; align-items: center; gap: 2px; min-height: 12px; }
+#rounds i { width: 6px; height: 6px; background: #553a3b; border: 1px solid #a67b60; }
+#rounds i.loaded { background: #fed599; border-color: #ecac6f; }
+#rounds[data-gun="crossbow"] i { width: clamp(16px,2.3vw,26px); height: 8px; border: 0; clip-path: polygon(0 15%,18% 15%,27% 39%,71% 39%,71% 0,100% 50%,71% 100%,71% 61%,27% 61%,18% 85%,0 85%,10% 50%); }
+#rounds[data-gun="crossbow"] i.loaded { background: linear-gradient(90deg,#de8d68 0 26%,#d5ab74 26% 72%,#f6e2be 72%); }
+#rounds[data-gun="shatter"] i { width: 6px; height: 11px; box-shadow: inset 0 -2px #a4674a; }
+#rounds[data-gun="tide"] { grid-template-rows: repeat(2,1fr); padding: 2px; gap: 1px; border: 1px solid #688381; }
+#rounds[data-gun="tide"] i { width: clamp(2px,.46vw,4px); height: 3px; border: 0; background: #3b4e51; }
+#rounds[data-gun="tide"] i.loaded { background: #aee2cb; }
+#stock { color: #e7ac85; font-size: .88em; font-variant-numeric: tabular-nums; }
+#loadout { display: flex; gap: 3px; }
+.slot { display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 23px; height: clamp(16px,2vw,23px); padding-inline: 3px; border-bottom: 1px solid #906c60; color: #c8aa96; background: #211622d9; font-size: .84em; }
+.slot.active { background: #6a453b; border-color: #ffd19a; color: #fff2dc; }
+.slot.locked { opacity: .42; }
+.weapon-icon { width: clamp(8px,1.52vw,18px); height: clamp(6px,.94vw,10px); background: currentColor; }
+.weapon-icon.crossbow { clip-path: polygon(0 33%,24% 12%,44% 16%,44% 4%,56% 4%,56% 16%,76% 12%,100% 33%,96% 47%,76% 32%,57% 36%,57% 100%,43% 100%,43% 36%,24% 32%,4% 47%); }
+.weapon-icon.shatter { clip-path: polygon(0 12%,72% 12%,72% 23%,98% 37%,98% 82%,88% 86%,74% 58%,59% 55%,52% 71%,47% 69%,47% 51%,35% 47%,32% 35%,0 34%); }
+.weapon-icon.tide { clip-path: polygon(0 22%,23% 22%,24% 9%,35% 9%,38% 0,51% 0,55% 12%,74% 14%,74% 28%,98% 35%,98% 87%,88% 87%,88% 56%,71% 50%,73% 81%,63% 84%,58% 53%,49% 55%,49% 98%,33% 100%,34% 49%,23% 46%,21% 39%,0 40%); }
+#touch-hud { position: absolute; right: 4%; bottom: 14%; display: flex; gap: 5px; z-index: 3; }
+#touch-hud button { padding: 6px; font-size: 10px; touch-action: none; }
+@media (max-width: 500px) {
+  #overlay { padding: 8px; }
+  .panel { padding: 15px; }
+  #panel-copy { margin-bottom: 11px; }
+  #primary, #secondary { min-height: 32px; }
+  #settings { margin-top: 10px; padding-top: 7px; }
+}
+</style>
+</head>
+<body>
+<main id="game-root">
+  <div id="stage">
+    <canvas id="c" tabindex="0" aria-label="The Bell Vault first-person game. Click to capture the mouse. Press Escape to pause."></canvas>
+    <div id="hud" hidden aria-hidden="true">
+      <div class="stage-status"><span id="chapter"></span><span id="objective"></span><span id="threats"></span></div>
+      <div id="boss-hud" hidden><span>THE HOLLOW WARDEN</span><div class="boss-track"><i id="boss-fill"></i></div><div id="boss-phase"><i></i><i></i><i></i></div></div>
+      <div id="item-marker" hidden></div>
+      <div id="notice"></div>
+      <div class="player-status">
+        <div class="vitals"><small>VITALS</small><div class="meter"><span class="med-cross"></span><span id="health"></span></div></div>
+        <div id="loadout"></div>
+        <div class="ammo"><small id="gun-name"></small><div class="ammo-readout"><span id="rounds"></span><span id="stock"></span></div></div>
+      </div>
+    </div>
+    <div id="touch-hud" hidden><button id="touch-reload" type="button">Reload</button><button id="touch-next" type="button">Weapon</button><button id="touch-menu" type="button">Menu</button></div>
+    <section id="overlay" aria-labelledby="panel-title">
+      <div class="panel">
+        <h1 id="panel-title">The Bell Vault</h1>
+        <p id="panel-copy">Follow the floor inlays to the bell. Search the side passages for weapons and supplies.</p>
+        <div id="results" hidden></div>
+        <button id="primary" type="button">Enter the Vault</button>
+        <button id="secondary" type="button" hidden>Restart Campaign</button>
+        <details id="settings"><summary>Controls &amp; Settings</summary>
+          <div class="key-grid"><span><kbd>WASD</kbd> Move</span><span><kbd>Mouse</kbd> Look</span><span><kbd>Left Click</kbd> Fire</span><span><kbd>R</kbd> Reload</span><span><kbd>1–3</kbd> Switch Weapon</span><span><kbd>Space</kbd> Jump</span><span><kbd>Esc</kbd> Pause</span><span><kbd>F</kbd> Fullscreen</span></div>
+          <label for="sensitivity">Mouse Sensitivity <input id="sensitivity" type="range" min="55" max="170" value="100"></label>
+          <label for="volume">Volume <input id="volume" type="range" min="0" max="100" value="75"></label>
+        </details>
+      </div>
+    </section>
+  </div>
+</main>
+<script>window.PP_SCENE = { width: 240, height: 180 };</script>
+<script>
+'use strict';
+// Shared pixel renderer for every game: orthographic camera, depth buffer, ramps, shadows, edges and wind.
+// A game sets window.PP_SCENE before loading this file, then draws through these globals.
+const SCENE = window.PP_SCENE || {};
+const W = SCENE.width ?? 360, H = SCENE.height ?? 280, S = 10;
+const SIN = 0.5, COS = Math.sqrt(3) / 2, R2 = Math.SQRT2;
+const OX = W / 2, OY = H / 2 + (SCENE.originY || 0);
+const SHADOW_X = SCENE.shadowX == null ? 1.3 : SCENE.shadowX, SHADOW_Y = SCENE.shadowY == null ? -.12 : SCENE.shadowY;
+const canvas = document.getElementById('c');
+canvas.width = W; canvas.height = H;
+const ctx = canvas.getContext('2d');
+const image = ctx.createImageData(W, H);
+const pix = new Uint32Array(image.data.buffer);
+const zb = new Float32Array(W * H);
+const bakedPix = new Uint32Array(W * H);
+const bakedZ = new Float32Array(W * H);
+const ground = new Uint8Array(W * H);
+const shadowMask = new Uint8Array(W * H);
+const groundZ = new Float32Array(W * H);
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
+const COOL = [46, 38, 84], WARM = [255, 232, 180];
+const SHOE = [226, 222, 212], BARK = [92, 74, 60];
+const GRASS = [[34, 62, 50], [52, 88, 52], [82, 118, 54], [124, 146, 62], [168, 172, 76]];
+const GRADIENT_Y = COS / (S * SIN), EDGE = .28;
+
+const rgb = (r, g, b) => (255 << 24 | Math.min(255, b | 0) << 16 | Math.min(255, g | 0) << 8 | Math.min(255, r | 0)) >>> 0;
+// hue-shifted ramp: shadows drift to violet, lights drift to warm yellow
+const ramps = new WeakMap();
+function rampOf(c) {
+  let ramp = ramps.get(c);
+  if (ramp) return ramp;
+  const mix = (m, tint, k) => rgb(lerp(c[0] * m, tint[0], k), lerp(c[1] * m, tint[1], k), lerp(c[2] * m, tint[2], k));
+  ramp = [mix(.4, COOL, .34), mix(.62, COOL, .18), mix(.84, COOL, .05), mix(1, WARM, 0), mix(1.1, WARM, .22)];
+  ramps.set(c, ramp);
+  return ramp;
+}
+const bayerAt = (ix, iy) => BAYER[(iy & 3) * 4 + (ix & 3)];
+function tint(i, r, g, b) {
+  const c = pix[i];
+  pix[i] = rgb((c & 255) * r, (c >> 8 & 255) * g, (c >> 16 & 255) * b);
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t * t * (3 - 2 * t);
+function hash(x, y) {
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+function noise(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = ease(x - ix), fy = ease(y - iy);
+  return lerp(lerp(hash(ix, iy), hash(ix + 1, iy), fx), lerp(hash(ix, iy + 1), hash(ix + 1, iy + 1), fx), fy);
+}
+function project(x, y, z) {
+  const u = (x - y) / R2, v = (x + y) / R2;
+  return { sx: OX + u * S, sy: OY + (v * SIN - z * COS) * S, d: v * COS + z * SIN };
+}
+function unproject(sx, sy) {
+  const u = (sx - OX) / S, v = (sy - OY) / (S * SIN);
+  return { x: (u + v) / R2, y: (v - u) / R2 };
+}
+
+let capture = null; // when set, sphere() records pixels instead of drawing them
+function sphere(x, y, z, r, c, mode) {
+  const ramp = rampOf(c);
+  const p = project(x, y, z), rp = Math.max(r * S, .75);
+  const y0 = Math.max(0, Math.floor(p.sy - rp)), y1 = Math.min(H - 1, Math.ceil(p.sy + rp));
+  const x0 = Math.max(0, Math.floor(p.sx - rp)), x1 = Math.min(W - 1, Math.ceil(p.sx + rp));
+  for (let iy = y0; iy <= y1; iy++) for (let ix = x0; ix <= x1; ix++) {
+    const dx = (ix + .5 - p.sx) / rp, dy = (iy + .5 - p.sy) / rp, nn = dx * dx + dy * dy;
+    if (nn > 1) continue;
+    const nz = Math.sqrt(1 - nn), d = p.d + r * nz, i = iy * W + ix;
+    if (d <= zb[i]) continue;
+    let l = clamp(-.55 * dx - .6 * dy + .58 * nz, 0, 1);
+    if (mode === 'rough') l += (hash(ix, iy) - .5) * .55;
+    if (dy > .35) l = Math.max(l, .12 + dy * .24); // warm light bouncing off the ground
+    if (capture) {
+      capture.push(ix, iy, d, ramp[clamp(Math.floor(l * 4.4 + .2 + (bayerAt(ix, iy) - .5) * .7), 0, 4)]);
+      continue;
+    }
+    zb[i] = d;
+    if (mode === 'gloss' && l > .9) { pix[i] = rgb(255, 250, 232); continue; }
+    // figures get flat bands with no dither, so they read as sharp shapes against the textured ground
+    if (mode === 'solid') { pix[i] = ramp[clamp(Math.floor(l * 4.4 + .2), 1, 4)]; continue; }
+    pix[i] = ramp[clamp(Math.floor(l * 4.4 + .2 + (bayerAt(ix, iy) - .5) * .7), 0, 4)];
+  }
+}
+function capsule(a, b, r0, r1, colorOf, mode) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const n = Math.max(1, Math.ceil(len / (Math.min(r0, r1) * .45)));
+  for (let k = 0; k <= n; k++) {
+    const t = k / n, z = lerp(a[2], b[2], t);
+    sphere(lerp(a[0], b[0], t), lerp(a[1], b[1], t), z, lerp(r0, r1, t), colorOf(z), mode);
+  }
+}
+function box(x0, y0, z0, x1, y1, z1, c, seed = 0) {
+  const ramp = rampOf(c);
+  const paint = (x, y, z, base, grain) => {
+    const p = project(x, y, z), ix = p.sx | 0, iy = p.sy | 0;
+    if (ix < 0 || iy < 0 || ix >= W || iy >= H) return;
+    const i = iy * W + ix;
+    if (p.d <= zb[i]) return;
+    zb[i] = p.d;
+    pix[i] = ramp[clamp(Math.floor(base + (grain - .5) * 1.3 + (bayerAt(ix, iy) - .5) * .5), 0, 4)];
+  };
+  const step = .045, longX = x1 - x0 >= y1 - y0;
+  for (let a = x0; a <= x1; a += step) for (let b = y0; b <= y1; b += step) {
+    paint(a, b, z1, 3.4, longX ? noise(a * .8 + seed, b * 9) : noise(a * 9, b * .8 + seed));
+  }
+  for (let a = x0; a <= x1; a += step) for (let b = z0; b <= z1; b += step) paint(a, y1, b, 2.3, noise(a * .8 + seed, b * 9));
+  for (let a = y0; a <= y1; a += step) for (let b = z0; b <= z1; b += step) paint(x1, a, b, 1.2, noise(a * .8 + seed, b * 9));
+}
+function castShadow(x, y, z, r, strength = 1, dither = .4) {
+  const p = project(x + SHADOW_X * z, y + SHADOW_Y * z, 0);
+  const rx = r * S * 1.05, ry = rx * SIN + 1;
+  const y0 = Math.max(0, Math.floor(p.sy - ry)), y1 = Math.min(H - 1, Math.ceil(p.sy + ry));
+  const x0 = Math.max(0, Math.floor(p.sx - rx)), x1 = Math.min(W - 1, Math.ceil(p.sx + rx));
+  for (let iy = y0; iy <= y1; iy++) for (let ix = x0; ix <= x1; ix++) {
+    const dx = (ix + .5 - p.sx) / rx, dy = (iy + .5 - p.sy) / ry;
+    if (dx * dx + dy * dy + (bayerAt(ix, iy) - .5) * dither > 1) continue;
+    const i = iy * W + ix;
+    if (shadowMask[i] < strength) shadowMask[i] = strength;
+  }
+}
+function applyShadows(refZ) {
+  for (let i = 0; i < pix.length; i++) {
+    const s = shadowMask[i];
+    if (!s) continue;
+    shadowMask[i] = 0;
+    if (!ground[i] || zb[i] !== refZ[i]) continue;
+    if (s === 1) tint(i, .54, .52, .72);
+    else tint(i, .36, .34, .56);
+  }
+}
+// pixel-art edges from the depth buffer. The ground is never touched, so nothing halos around a figure:
+// an object darkens its own silhouette against the ground, and gets a warm rim only over another object
+function shadeEdges() {
+  for (let iy = 1; iy < H - 1; iy++) for (let ix = 1; ix < W - 1; ix++) {
+    const i = iy * W + ix, d = zb[i];
+    if (d < -1e8 || d === groundZ[i]) continue;
+    const a = i - W, b = i + W, c = i - 1, e = i + 1;
+    if (zb[a] === groundZ[a] || zb[b] === groundZ[b] || zb[c] === groundZ[c] || zb[e] === groundZ[e]) {
+      tint(i, .68, .66, .76);
+    } else if (d - zb[a] - GRADIENT_Y > EDGE || d - zb[c] > EDGE) {
+      const p = pix[i];
+      pix[i] = rgb(lerp(p & 255, WARM[0], .3), lerp(p >> 8 & 255, WARM[1], .3), lerp(p >> 16 & 255, WARM[2], .22));
+    } else if (zb[e] - d > EDGE || zb[b] - GRADIENT_Y - d > EDGE) {
+      tint(i, .74, .72, .82);
+    }
+  }
+}
+
+const KIND_NONE = 0, KIND_GRASS = 3;
+const kinds = new Uint8Array(W * H);
+/* ---------- wind ---------- */
+const WIND_FPS = 8; // stepped on purpose: the sway should feel hand-animated, not simulated
+const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tufts = [], leaves = [];
+const staticShadow = new Uint8Array(W * H);
+const tuftLit = GRASS.map(c => rgb(...c)), tuftDark = GRASS.map(c => rgb(c[0] * .54, c[1] * .52, c[2] * .72));
+function growGrass() {
+  for (let iy = 3; iy < H; iy++) for (let ix = 0; ix < W; ix++) {
+    const i = iy * W + ix;
+    if (kinds[i] !== KIND_GRASS || hash(ix * 3, iy * 5) > .17) continue;
+    const height = 1 + (hash(ix, iy * 2) * 3 | 0);
+    tufts.push({
+      ix, iy, i, height, base: Math.round(noise(ix * .09, iy * .18) * 2.2),
+      phase: ix * .11 + iy * .19 + hash(ix, iy) * .9,
+      bloom: hash(ix * 7, iy) < .022 ? rgb(...(hash(ix, iy) > .5 ? [250, 246, 226] : [240, 200, 84])) : 0,
+    });
+  }
+}
+function drawTufts(t) {
+  for (const tuft of tufts) {
+    const gust = Math.sin(t * .8 + tuft.phase) + .5 * Math.sin(t * 2.1 + tuft.phase * 2.3);
+    const colors = staticShadow[tuft.i] ? tuftDark : tuftLit;
+    for (let k = 1; k <= tuft.height; k++) {
+      const jx = tuft.ix + Math.round(gust * .95 * k / 3), jy = tuft.iy - k;
+      if (jx < 0 || jx >= W) continue;
+      const j = jy * W + jx;
+      if ((kinds[j] !== KIND_GRASS && kinds[j] !== KIND_NONE) || zb[j] !== groundZ[j]) continue;
+      pix[j] = tuft.bloom && k === tuft.height ? tuft.bloom : colors[clamp(tuft.base + k + (gust > 1 ? 1 : 0), 1, 4)];
+    }
+  }
+}
+function drawLeaves(t) {
+  for (const leaf of leaves) {
+    const reach = clamp((leaf.z - 2.5) / 3, .3, 1);
+    const swayX = (Math.sin(t * .9 + leaf.x * .5 + leaf.z * .7) + .55 * Math.sin(t * 2.3 + leaf.k * 1.7)) * reach;
+    const dx = Math.round(swayX * .9), dy = Math.round(Math.sin(t * 1.3 + leaf.y + leaf.k) * reach * .45);
+    const px = leaf.pixels;
+    for (let n = 0; n < px.length; n += 4) {
+      const ix = px[n] + dx, iy = px[n + 1] + dy;
+      if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
+      const i = iy * W + ix;
+      if (px[n + 2] <= zb[i]) continue;
+      zb[i] = px[n + 2];
+      pix[i] = px[n + 3];
+    }
+    if (leaf.k % 2 === 0) castShadow(leaf.x + swayX * .12, leaf.y, leaf.z, leaf.r);
+  }
+}
+function bakeOcclusion() {
+  const offsets = [];
+  for (const r of [2, 4]) for (let k = 0; k < 8; k++) {
+    offsets.push([Math.round(Math.cos(k * Math.PI / 4) * r), Math.round(Math.sin(k * Math.PI / 4) * r * .7)]);
+  }
+  for (let iy = 4; iy < H - 4; iy++) for (let ix = 4; ix < W - 4; ix++) {
+    const i = iy * W + ix;
+    if (!ground[i] || zb[i] !== groundZ[i]) continue;
+    let hits = 0;
+    for (const [ox, oy] of offsets) {
+      const j = (iy + oy) * W + ix + ox;
+      if (zb[j] !== groundZ[j]) hits++;
+    }
+    if (!hits) continue;
+    if (hits >= 8) tint(i, .56, .54, .72);
+    else if (hits / 8 > bayerAt(ix, iy)) tint(i, .74, .72, .84);
+  }
+}
+function plot(x, y, z, color) {
+  const p = project(x, y, z), ix = p.sx | 0, iy = p.sy | 0;
+  if (ix < 0 || iy < 0 || ix >= W || iy >= H) return;
+  const i = iy * W + ix;
+  if (p.d <= zb[i]) return;
+  zb[i] = p.d;
+  pix[i] = color;
+}
+// a gnarled trunk, then a dark core under silver-green leaf clusters that sway in drawLeaves
+const CROWN = [[.1, 0, 3.7, 1.6], [-1.4, -.7, 3.3, 1.2], [1.6, .7, 3.4, 1.25], [-.6, 1.1, 3.9, 1.1], [.9, -1.1, 4, 1.1], [.2, .1, 4.9, 1.05]];
+const LEAF_DEEP = [58, 84, 62], LEAF_MID = [100, 126, 78], LEAF_SILVER = [146, 162, 112];
+function growTree(x, y, scale = 1, count = 420, seed = 0) {
+  const bark = () => BARK;
+  capsule([x, y, 0], [x + .3 * scale, y + .1 * scale, 2.2 * scale], .36 * scale, .22 * scale, bark, 'rough');
+  capsule([x + .3 * scale, y + .1 * scale, 2.2 * scale], [x - .8 * scale, y - .4 * scale, 3.3 * scale], .2 * scale, .13 * scale, bark, 'rough');
+  capsule([x + .3 * scale, y + .1 * scale, 2.2 * scale], [x + 1.2 * scale, y + .4 * scale, 3.4 * scale], .2 * scale, .13 * scale, bark, 'rough');
+  for (let n = 0; n < count; n++) {
+    const k = n + seed, [cx, cy, cz, spread] = CROWN[n % CROWN.length];
+    const a = hash(k, 7) * 6.283, tilt = hash(k, 8) * 2 - 1, d = Math.cbrt(hash(k, 9)) * spread, flat = Math.sqrt(1 - tilt * tilt);
+    const rx = cx + Math.cos(a) * flat * d, ry = cy + Math.sin(a) * flat * d, rz = cz + tilt * d * .8;
+    const tone = hash(k, 10) + (rz - 4.2) * .22 + (d / spread - .5) * .3;
+    const leaf = tone > .72 ? LEAF_SILVER : tone > .3 ? LEAF_MID : LEAF_DEEP;
+    capture = [];
+    sphere(x + rx * scale, y + ry * scale, rz * scale, (.2 + hash(k, 11) * .22) * scale, leaf, 'rough');
+    leaves.push({ x: x + rx * scale, y: y + ry * scale, z: rz * scale, k, r: .42 * scale, pixels: capture });
+    capture = null;
+  }
+}
+function figure(px, py, yaw, pose, palette, addBone) {
+  const fx = Math.cos(yaw), fy = Math.sin(yaw), sx = -fy, sy = fx, base = pose.z || 0, k = pose.scale || 1;
+  const P = (a, b, c) => [px + (fx * a + sx * b) * k, py + (fy * a + sy * b) * k, c * k + base];
+  const add = (a, b, r0, r1, f) => addBone(a, b, r0 * k, r1 * k, f);
+  const t = palette;
+  const shirt = z => (Math.floor(z * 3.2) % 2 ? t.shirt : t.stripe); // about 3px bands: thinner ones read as noise
+  const legs = () => t.legs, skin = () => t.skin;
+  const crouch = pose.crouch || 0, lean = pose.lean || 0;
+  const hipZ = 1.28 - crouch * .4;
+  const hipA = -crouch * .15;
+  const shA = hipA + Math.sin(lean) * .95, shZ = hipZ + Math.cos(lean) * .95;
+  const neck = P(shA, 0, shZ + .08), head = P(shA + Math.sin(lean) * .32, 0, shZ + .36);
+  const stance = pose.stance == null ? .2 : pose.stance;
+  const footB = P(-stance * 1.2, .2, .12), footF = P(stance * 2, -.2, .12);
+  const kneeB = P(-stance * .4 + crouch * .12, .22, .68 - crouch * .1);
+  const kneeF = P(stance * 1.2 + crouch * .34, -.22, .72 - crouch * .08);
+  const hipB = P(hipA, .15, hipZ), hipF = P(hipA, -.15, hipZ);
+  add(hipB, kneeB, .17, .13, legs); add(kneeB, footB, .13, .1, legs);
+  add(hipF, kneeF, .17, .13, legs); add(kneeF, footF, .13, .1, legs);
+  add(footB, P(-stance * 1.2 + .16, .2, .08), .1, .09, () => SHOE);
+  add(footF, P(stance * 2 + .16, -.2, .08), .1, .09, () => SHOE);
+  add(P(hipA, 0, hipZ), neck, .3, .32, shirt);
+  add(neck, head, .11, .12, skin);
+  sphere2(add, head, .24, t.skin);
+  sphere2(add, [head[0] - fx * .06, head[1] - fy * .06, head[2] + .08], .205, t.hair);
+  const shR = P(shA, .36, shZ - .03), shL = P(shA, -.36, shZ - .03);
+  const armR = pose.armR == null ? 0 : pose.armR, armL = pose.armL == null ? .08 : pose.armL;
+  const elbowR = P(shA + Math.sin(armR) * .46, .4, shZ - .03 - Math.cos(armR) * .46);
+  const handR = P(shA + Math.sin(armR + .18) * .95, .42, shZ - .03 - Math.cos(armR + .18) * .95);
+  const elbowL = P(shA + Math.sin(armL) * .46, -.42, shZ - .03 - Math.cos(armL) * .46);
+  const handL = P(shA + Math.sin(armL + .2) * .9, -.43, shZ - .03 - Math.cos(armL + .2) * .9);
+  add(shR, elbowR, .12, .1, shirt); add(elbowR, handR, .09, .08, skin);
+  add(shL, elbowL, .12, .1, shirt); add(elbowL, handL, .09, .08, skin);
+  return handR;
+}
+function sphere2(add, c, r, color) { add(c, c, r, r, () => color); }
+const dynamicAdd = (a, b, r0, r1, f) => { capsule(a, b, r0, r1, f, 'solid'); pendingShadows.push(a, r0, b, r1); };
+const pendingShadows = [];
+function flushShadows() {
+  for (let i = 0; i < pendingShadows.length; i += 4) {
+    const a = pendingShadows[i], ra = pendingShadows[i + 1], c = pendingShadows[i + 2];
+    const n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]) / .25));
+    for (let k = 0; k <= n; k++) {
+      const t = k / n;
+      castShadow(lerp(a[0], c[0], t), lerp(a[1], c[1], t), lerp(a[2], c[2], t), ra * .9, 1, 0);
+    }
+    if (a[2] < .25) castShadow(a[0], a[1], 0, .2, 2, 0); // contact under the feet
+  }
+}
+function drawDots(points, color) {
+  for (const [sx, sy] of points) {
+    const ix = sx | 0, iy = sy | 0;
+    if (ix >= 0 && iy >= 0 && ix < W && iy < H) pix[iy * W + ix] = color;
+  }
+}
+const ARROW = [
+  '....ooooo....',
+  '....oXXXo....',
+  '....oXXXo....',
+  '....oXXXo....',
+  'oooooXXXooooo',
+  'oXXXXXXXXXXXo',
+  '.oXXXXXXXXXo.',
+  '..oXXXXXXXo..',
+  '...oXXXXXo...',
+  '....oXXXo....',
+  '.....oXo.....',
+  '......o......',
+];
+const INK = rgb(28, 27, 25), SIGNAL = rgb(255, 214, 10), PAPER = rgb(255, 255, 255);
+// signals get a white halo, so they separate from whatever busy detail sits behind them
+function haloDots(points) {
+  const halo = [];
+  for (const [x, y] of points) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) halo.push([x + dx, y + dy]);
+  drawDots(halo, PAPER);
+}
+// a bobbing arrow whose tip points at (sx, sy)
+function drawArrow(sx, sy, time) {
+  const bob = STILL ? 0 : Math.floor(time * 3) % 2 * 2;
+  const left = Math.round(sx) - 6, top = Math.round(sy) - ARROW.length - bob;
+  const ink = [], fill = [];
+  ARROW.forEach((row, y) => [...row].forEach((cell, x) => {
+    if (cell === 'o') ink.push([left + x, top + y]);
+    if (cell === 'X') fill.push([left + x, top + y]);
+  }));
+  haloDots(ink);
+  drawDots(ink, INK);
+  drawDots(fill, SIGNAL);
+}
+function fit() {
+  const dpr = window.devicePixelRatio || 1;
+  const fitScale = Math.min(innerWidth / W, (innerHeight - 40) / H);
+  const scale = Math.max(1, Math.floor(fitScale * dpr)) / dpr;
+  canvas.style.width = W * scale + 'px';
+  canvas.style.height = H * scale + 'px';
+}
+</script>
+<script>
+'use strict';
+
+// The shared engine supplies the color and depth buffers. This scene uses perspective.
+const nearPlane = .13, focal = W * .588, textureSize = 64, textureBits = 6;
+const fogColor = [20, 15, 25];
+const camera = { x: 0, y: 1.55, z: 0, sy: 0, cy: 1, sp: 0, cp: 1 };
+const textures = Object.create(null);
+
+function generateTexture(name, base, kind, emission = 0) {
+  const texels = new Uint32Array(16 * textureSize * textureSize);
+  for (let y = 0; y < textureSize; y++) for (let x = 0; x < textureSize; x++) {
+    const n = hash(x + 92, y - 14), rough = noise(x * .17, y * .19) - .5;
+    let relief = (n - .5) * 13 + rough * 12;
+    if (kind === 'stone') {
+      const course = y >> 4, bx = (x + (course % 2) * 16) & 31, by = y & 15;
+      const block = hash((x + (course % 2) * 16) >> 5, course);
+      relief += (block - .5) * 18;
+      if (bx === 0 || by === 0) relief -= 28;
+      else if (bx === 1 || by === 1) relief += 21;
+      if (bx > 24 && hash(x, course + 37) > .86) relief -= 6;
+    } else if (kind === 'floor'||kind === 'wetFloor') {
+      const bx = x & 31, by = y & 31;
+      relief += (hash(x >> 5, y >> 5) - .5) * 11;
+      if (bx === 0 || by === 0) relief -= 23;
+      else if (bx === 1 || by === 1) relief += 18;
+      if (n > .986) relief += 14;
+      if (kind === 'wetFloor') {
+        const patch=noise(x*.077,y*.104);
+        if(patch>.61&&bx>2&&by>2) relief+=9+rough*10;
+      }
+    } else if (kind === 'trim') {
+      const stripe = (x + y / 5 | 0) & 15;
+      relief += stripe < 2 ? 23 : stripe < 4 ? -11 : 0;
+      if (y % 16 < 2) relief -= 16;
+    } else if (kind === 'metal') {
+      if (x % 16 < 2) relief -= 17;
+      if (x % 16 === 2) relief += 20;
+      if ((x % 32 === 4 || x % 32 === 27) && y % 16 === 3) relief += 46;
+      relief += noise(x * .52, y * .12) * 7;
+    } else if (kind === 'wood') {
+      relief += Math.sin((x + noise(y * .09, x * .14) * 2.1) * 1.48) * 8 - (x % 16 < 2 ? 20 : 0);
+    } else {
+      relief = (n - .5) * 4;
+    }
+    const index = y * textureSize + x;
+    for (let s = 0; s < 16; s++) {
+      const light = s / 15;
+      const m = .44 + light * .79;
+      const tint = (light - .40) * 33;
+      texels[(s << 12) | index] = rgb(
+        clamp(lerp(fogColor[0], (base[0] + relief) * m + tint, .60 + light * .40), 0, 255),
+        clamp(lerp(fogColor[1], (base[1] + relief) * m + tint * .43, .60 + light * .40), 0, 255),
+        clamp(lerp(fogColor[2], (base[2] + relief) * m - tint * .42, .69 + light * .31), 0, 255),
+      );
+    }
+  }
+  textures[name] = { pixels: texels, emission };
+}
+
+generateTexture('slate',[83,82,95],'stone');
+generateTexture('chalk',[113,101,101],'stone');
+generateTexture('plinth',[99,88,88],'trim');
+generateTexture('flagstone',[87,82,96],'floor');
+generateTexture('upper',[74,68,85],'floor');
+generateTexture('ceiling',[59,57,69],'stone');
+generateTexture('iron',[72,76,86],'metal');
+generateTexture('verdigris',[77,103,94],'metal');
+generateTexture('oak',[111,78,66],'wood');
+generateTexture('darkCloth',[65,46,84],'flat');
+generateTexture('rustCloth',[127,52,55],'flat');
+generateTexture('guard',[117,103,96],'flat');
+generateTexture('guardDark',[75,65,74],'flat');
+generateTexture('bone',[199,163,119],'flat');
+generateTexture('seal',[252,188,84],'flat',.84);
+generateTexture('ember',[250,113,69],'flat',.86);
+generateTexture('aqua',[108,228,198],'flat',.83);
+generateTexture('frost',[211,252,219],'flat',.96);
+generateTexture('flame',[254,181,92],'flat',.93);
+generateTexture('flameHeart',[255,226,164],'flat',1);
+generateTexture('moonGlass',[127,201,238],'flat',.84);
+generateTexture('moonHeart',[196,230,247],'flat',.98);
+generateTexture('lens',[103,170,164],'flat',.49);
+generateTexture('ashStone',[110,75,70],'stone');
+generateTexture('vaultStone',[67,77,89],'stone');
+generateTexture('sluiceStone',[86,98,103],'stone');
+generateTexture('sluiceFloor',[78,91,93],'wetFloor');
+generateTexture('cryptStone',[111,94,108],'stone');
+generateTexture('ashFloor',[88,60,69],'floor');
+generateTexture('veilFloor',[67,69,92],'floor');
+generateTexture('emberGlass',[163,91,58],'flat',.63);
+generateTexture('bossArmor',[98,68,96],'flat');
+generateTexture('core',[223,138,228],'flat',.82);
+generateTexture('clingerShell',[71,70,88],'flat');
+generateTexture('clingerRib',[133,138,144],'flat');
+generateTexture('clingerEye',[205,176,116],'flat',.80);
+generateTexture('silk',[150,151,159],'flat',.37);
+
+function setCamera(x,y,z,yaw,pitch) {
+  Object.assign(camera, { x,y,z,sy:Math.sin(yaw),cy:Math.cos(yaw),sp:Math.sin(pitch),cp:Math.cos(pitch) });
+}
+
+function cameraVertex(vertex) {
+  const [x,y,z,u=0,v=0,illumination=.72]=vertex;
+  const dx=x-camera.x, dz=z-camera.z, h=y-camera.y;
+  const depth=dx*camera.sy+dz*camera.cy;
+  return [dx*camera.cy-dz*camera.sy,h*camera.cp-depth*camera.sp,depth*camera.cp+h*camera.sp,u,v,illumination];
+}
+
+function imagePoint(p) {
+  if(p[2]<nearPlane) return null;
+  const k=1/p[2];
+  return [W*.5+p[0]*focal*k,H*.5-p[1]*focal*k,k,p[3]*k,p[4]*k,p[5]*k];
+}
+
+function clipFace(a,b,c) {
+  const input=[a,b,c], visible=[];
+  for(let i=0;i<3;i++) {
+    const p=input[i], q=input[(i+1)%3], here=p[2]>=nearPlane, next=q[2]>=nearPlane;
+    if(here) visible.push(p);
+    if(here!==next) {
+      const t=(nearPlane-p[2])/(q[2]-p[2]);
+      const crossing=p.map((value,k)=>lerp(value,q[k],t));
+      crossing[2]=nearPlane;
+      visible.push(crossing);
+    }
+  }
+  return visible;
+}
+
+const worldEmission=new Float32Array(W*H);
+const worldSurface={color:pix,depth:zb,emission:worldEmission};
+function triangleImage(a,b,c,material,{color,depth,emission}) {
+  const dx1=b[0]-a[0], dy1=b[1]-a[1], dx2=c[0]-a[0], dy2=c[1]-a[1];
+  const area=dx1*dy2-dx2*dy1;
+  if(Math.abs(area)<.001) return;
+  const x0=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))), x1=Math.min(W-1,Math.ceil(Math.max(a[0],b[0],c[0])));
+  const y0=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))), y1=Math.min(H-1,Math.ceil(Math.max(a[1],b[1],c[1])));
+  const sx=dy2/area, tx=-dy1/area, sy=-dx2/area, ty=dx1/area;
+  const izs=b[2]-a[2], izt=c[2]-a[2];
+  const us=b[3]-a[3], ut=c[3]-a[3], vs=b[4]-a[4], vt=c[4]-a[4];
+  const ls=b[5]-a[5], lt=c[5]-a[5];
+  const contrastFalloff=depth===zb?.0025:.0168;
+  for(let y=y0;y<=y1;y++) {
+    const dx=x0+.5-a[0], dy=y+.5-a[1];
+    let s=dx*sx+dy*sy, t=dx*tx+dy*ty;
+    for(let x=x0;x<=x1;x++,s+=sx,t+=tx) {
+      if(s<-.00001||t<-.00001||s+t>1.00001) continue;
+      const i=y*W+x, inv=a[2]+s*izs+t*izt;
+      if(inv<=depth[i]) continue;
+      const z=1/inv;
+      const u=((a[3]+s*us+t*ut)*z*textureSize|0)&63;
+      const v=((a[4]+s*vs+t*vt)*z*textureSize|0)&63;
+      const illum=(a[5]+s*ls+t*lt)*z;
+      const glow=Math.max(material.emission,illum-z*contrastFalloff)+bayerAt(x,y)*.073;
+      const shade=clamp(glow*15|0,0,15);
+      depth[i]=inv;
+      if(emission) emission[i]=material.emission;
+      color[i]=material.pixels[(shade<<12)|(v<<textureBits)|u];
+    }
+  }
+}
+
+function drawCameraFace(p,q,r,material,surface=worldSurface) {
+  if(p[2]<nearPlane&&q[2]<nearPlane&&r[2]<nearPlane) return;
+  if(p[2]>=nearPlane&&q[2]>=nearPlane&&r[2]>=nearPlane) {
+    triangleImage(imagePoint(p),imagePoint(q),imagePoint(r),material,surface);
+    return;
+  }
+  const clipped=clipFace(p,q,r).map(imagePoint);
+  for(let i=2;i<clipped.length;i++) triangleImage(clipped[0],clipped[i-1],clipped[i],material,surface);
+}
+
+function drawMesh(mesh) {
+  for(const [a,b,c,mat] of mesh) drawCameraFace(cameraVertex(a),cameraVertex(b),cameraVertex(c),textures[mat]);
+}
+
+function clearView() {
+  zb.fill(0);
+  for(let y=0;y<H;y++) {
+    const luminance=.66+.31*y/H;
+    pix.fill(rgb(fogColor[0]*luminance,fogColor[1]*luminance,fogColor[2]*luminance),y*W,(y+1)*W);
+  }
+}
+
+function screenPoint(x,y,z) { return imagePoint(cameraVertex([x,y,z])); }
+</script>
+<script>
+'use strict';
+
+const firelight={tone:[1,.54,.23],radius:5.4,halo:'#f5a35d',spark:'#f7bf7a',outer:'flame',inner:'flameHeart'};
+const slucelight={tone:[.23,.83,.68],radius:5.25,halo:'#77d8c3',spark:'#aae8d0',outer:'aqua',inner:'frost'};
+const vaultlight={tone:[.29,.62,1],radius:6.4,halo:'#79b9f2',spark:'#b3d9f6',outer:'moonGlass',inner:'moonHeart'};
+const lightRooms={
+  iron:{fog:[36,39,51]}, forge:{fog:[48,33,38]}, sluice:{fog:[31,46,52]},
+  rest:{fog:[43,46,56]}, archive:{fog:[45,35,45]}, crypt:{fog:[36,35,49]}, vault:{fog:[28,38,57]},
+};
+let bakedLight;
+const handLight=[0,0,0], pixelLight=[0,0,0];
+const fogDuring=[...lightRooms.iron.fog];
+const surfaceTone=[1.025,1.014,1.013];
+
+function roomAir() {
+  return [
+    [8.51,7.58,1.75,1.19,1.32,1.18,[174,102,61],.24],
+    [8.52,8.28,.49,2.82,.40,2.62,[139,83,64],.15],
+    [5.18,14.54,.29,3.28,.32,.96,[104,149,144],.21],
+    [3.51,17.36,.33,.86,.38,2.35,[91,136,136],.18],
+    [8.34,19.79,.38,2.64,.47,2.23,[96,148,144],.24],
+    [7.11,36.69,.55,2.07,.53,1.38,[121,113,139],.13],
+    [8.33,45.18,.88,4.40,.99,2.90,[98,133,171],.25],
+    [7.21,46.24,3.22,2.35,1.10,2.14,[107,145,178],.19],
+  ].map(([c,r,y,rx,ry,rz,tone,strength])=>({x:c*tileSize,y,z:r*tileSize,rx,ry,rz,tone,strength}));
+}
+const mistMix=[0,0,0,0];
+
+function lightPasses(source,x,y,z) {
+  const dx=x-source.x, dy=y-source.y, dz=z-source.z;
+  const steps=Math.ceil(Math.hypot(dx,dy,dz)/.19);
+  for(let i=1;i<steps;i++) {
+    const f=i/steps, height=source.y+dy*f, tile=tileAt(source.x+dx*f,source.z+dz*f);
+    if(!tile||height<tile.floor-.035||height>tile.ceiling+.055) return false;
+  }
+  return true;
+}
+
+function bakeLights(sources) {
+  // Probes are spaced at quarter-tile intervals, including the wall and floor planes.
+  const spacing=tileSize/4, width=columns*4+1, depth=rows*4+1, height=13, slice=width*3, layer=slice*depth;
+  const colors=new Float32Array(layer*height);
+  const probesOnSurface=(x,y,z)=>{
+    for(const ox of [-.012,.012]) for(const oz of [-.012,.012]) {
+      const cell=tileAt(x+ox,z+oz);
+      if(cell&&y>=cell.floor-.12&&y<=cell.ceiling+.12) return true;
+    }
+    return false;
+  };
+  for(const source of sources) {
+    const radius=source.style.radius*source.reach, limit=radius*radius;
+    const x0=Math.max(0,Math.floor((source.x-radius)/spacing)), x1=Math.min(width-1,Math.ceil((source.x+radius)/spacing));
+    const z0=Math.max(0,Math.floor((source.z-radius)/spacing)), z1=Math.min(depth-1,Math.ceil((source.z+radius)/spacing));
+    for(let j=0;j<height;j++) {
+      const y=j*spacing, dy=y-source.y;
+      const vertical=dy*dy*(dy>0?2.05:.79);
+      if(vertical>=limit) continue;
+      for(let k=z0;k<=z1;k++) {
+        const z=k*spacing, zDistance=(z-source.z)**2;
+        if(zDistance+vertical>=limit) continue;
+        for(let i=x0;i<=x1;i++) {
+          const x=i*spacing, lateral=(x-source.x)**2+zDistance, d=lateral+vertical;
+          if(d>=limit||!probesOnSurface(x,y,z)||!lightPasses(source,x,y,z)) continue;
+          const edge=1-d/limit;
+          let shape=1;
+          if(source.cone) {
+            const width=.48+Math.max(0,-dy)*source.cone;
+            const feather=ease(clamp((Math.sqrt(lateral)-width*.56)/(width*.62),0,1));
+            shape=dy>0?.10:lerp(1,.12,feather);
+          }
+          const power=source.p*edge*edge*shape/(1+d*.18);
+          const offset=i*3+k*slice+j*layer;
+          for(let ch=0;ch<3;ch++) colors[offset+ch]+=power*source.style.tone[ch];
+        }
+      }
+    }
+  }
+  return {colors,spacing,slice,layer,width,depth,height};
+}
+
+function readLight(x,y,z,out) {
+  const {colors,spacing,slice,layer,width,depth,height}=bakedLight;
+  const u=clamp(x/spacing,0,width-1.001), v=clamp(y/spacing,0,height-1.001), w=clamp(z/spacing,0,depth-1.001);
+  const i=u|0,j=v|0,k=w|0, a=u-i,b=v-j,c=w-k;
+  const offset=i*3+k*slice+j*layer, back=offset+slice, top=offset+layer, farTop=top+slice;
+  for(let channel=0;channel<3;channel++) {
+    const p=offset+channel,q=back+channel,s=top+channel,t=farTop+channel;
+    const below=lerp(lerp(colors[p],colors[p+3],a),lerp(colors[q],colors[q+3],a),c);
+    const above=lerp(lerp(colors[s],colors[s+3],a),lerp(colors[t],colors[t+3],a),c);
+    out[channel]=lerp(below,above,b);
+  }
+  return out;
+}
+
+function pointLight(x,y,z) {
+  const [r,g,b]=readLight(x,y,z,handLight);
+  return .25+r*.25+g*.57+b*.18;
+}
+
+function setLightFog(theme,blend) {
+  const mist=lightRooms[theme]?.fog??lightRooms.iron.fog;
+  for(let ch=0;ch<3;ch++) fogDuring[ch]=lerp(fogDuring[ch],mist[ch],blend);
+}
+
+function visibleAir() {
+  const direction=camera.sy*camera.cp;
+  const forward=camera.cy*camera.cp;
+  return vaultMist.filter(a=>{
+    const x=a.x-camera.x,z=a.z-camera.z;
+    return x*x+z*z<18*18&&x*direction+z*forward>-5;
+  }).map(a=>{
+    const ix=1/a.rx,iy=1/a.ry,iz=1/a.rz;
+    const ox=(camera.x-a.x)*ix,oy=(camera.y-a.y)*iy,oz=(camera.z-a.z)*iz;
+    return {...a,ix,iy,iz,ox,oy,oz,radius:ox*ox+oy*oy+oz*oz-1};
+  });
+}
+
+function sampleAir(volumes,x,y,z,d) {
+  mistMix[0]=mistMix[1]=mistMix[2]=mistMix[3]=0;
+  for(const volume of volumes) {
+    const vx=x*volume.ix,vy=y*volume.iy,vz=z*volume.iz;
+    const length=vx*vx+vy*vy+vz*vz, dot=vx*volume.ox+vy*volume.oy+vz*volume.oz;
+    const overlap=dot*dot-length*volume.radius;
+    if(overlap<=0||length<.0001) continue;
+    const rim=Math.sqrt(overlap);
+    const entry=Math.max(0,(-dot-rim)/length), exit=Math.min(1,(-dot+rim)/length);
+    if(entry>=exit) continue;
+    const softEdge=clamp(overlap/length,0,1);
+    const alpha=volume.strength*.70*softEdge*clamp((exit-entry)*d*.47,0,1);
+    for(let ch=0;ch<3;ch++) mistMix[ch]+=volume.tone[ch]*alpha;
+    mistMix[3]+=alpha;
+  }
+}
+
+function gradeLighting() {
+  const air=visibleAir();
+  const boss=game.enemies.find(e=>e.kind==='boss'&&e.active&&Math.hypot(e.x-camera.x,e.z-camera.z)<19);
+  const pulse=boss?(.37+boss.wind*.64)*(.92+Math.sin(game.clock*5.4)*.08):0;
+  const bossY=boss?enemyHeight(boss)+.11:0;
+  const firearmAge=game.clock-game.shotTime;
+  const muzzle=game.shotGun>0&&firearmAge<.10?(1-firearmAge/.10)*(game.shotGun===1?.44:.22):0;
+  for(let y=0;y<H;y++) {
+    const rayY=(H*.5-y-.5)/focal;
+    const front=camera.cp-rayY*camera.sp, rise=camera.sp+rayY*camera.cp;
+    for(let x=0;x<W;x++) {
+      const index=y*W+x, inverse=zb[index];
+      if(!inverse) continue;
+      const d=1/inverse, forward=d*front;
+      const sideways=(x+.5-W*.5)*d/focal;
+      const worldX=camera.x+camera.cy*sideways+camera.sy*forward;
+      const worldZ=camera.z-camera.sy*sideways+camera.cy*forward;
+      const worldY=camera.y+d*rise;
+      readLight(worldX,worldY,worldZ,pixelLight);
+      if(boss&&Math.abs(worldX-boss.x)<3.6&&Math.abs(worldZ-boss.z)<3.6) {
+        const r2=(worldX-boss.x)**2+(worldZ-boss.z)**2+(worldY-bossY)**2;
+        const glow=pulse*Math.max(0,1-r2/12.96)**2;
+        pixelLight[0]+=glow*.80;pixelLight[1]+=glow*.25;pixelLight[2]+=glow*.66;
+      }
+      if(muzzle&&d<4.7) {
+        const glow=muzzle*(1-d/4.7)**2;
+        pixelLight[0]+=glow;pixelLight[1]+=glow*.53;pixelLight[2]+=glow*.24;
+      }
+      const low=clamp(1-(worldY-.44)*1.42,0,1);
+      const high=clamp((worldY-.56)*.39,0,1);
+      const near=clamp((6.2-d)/5.3,0,1);
+      const local=Math.max(pixelLight[0],pixelLight[1],pixelLight[2]);
+      const marker=ease(clamp((worldEmission[index]-.20)/.59,0,1));
+      const fill=.70-high*.27+low*near*.13+clamp(local*.21,0,.16);
+      const ambient=lerp(fill,.99,marker);
+      const fog=clamp((d-6.2)*(.016+low*.007),0,.48)*(1-marker*.48);
+      const source=pix[index];
+      const r=litChannel(source&255,pixelLight[0],surfaceTone[0],fogDuring[0],fog,ambient);
+      const g=litChannel(source>>>8&255,pixelLight[1],surfaceTone[1],fogDuring[1],fog,ambient);
+      const b=litChannel(source>>>16&255,pixelLight[2],surfaceTone[2],fogDuring[2],fog,ambient);
+      if(air.length) {
+        sampleAir(air,worldX-camera.x,d*rise,worldZ-camera.z,d);
+        const veil=1-marker*.55, clear=1-mistMix[3]*veil;
+        pix[index]=rgb(r*clear+mistMix[0]*veil,g*clear+mistMix[1]*veil,b*clear+mistMix[2]*veil);
+      } else pix[index]=rgb(r,g,b);
+    }
+  }
+}
+
+function litChannel(base,light,tone,mist,fog,ambient) {
+  const energy=Math.min(1.32,light);
+  const lit=base*tone*ambient+energy*(55+base*.54);
+  return clamp(lerp(lit,mist,fog),0,255);
+}
+</script>
+<script>
+'use strict';
+
+const tileSize=2.20, columns=21, rows=53;
+const cells=Array.from({length:rows},()=>Array(columns).fill(null));
+const cell=(c,r)=>cells[r]?.[c]||null;
+function room(c0,r0,c1,r1,ceiling,theme) {
+  for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++) cells[r][c]={floor:0,ceiling,theme};
+}
+room(7,1,9,3,3.54,'iron');
+room(8,4,8,4,3.31,'iron');
+room(5,5,11,5,4.70,'forge');
+room(4,6,12,10,5.22,'forge');
+room(6,11,10,11,4.30,'forge');
+room(8,12,8,12,3.44,'forge');
+// The stoke tunnels loop around the foundry and contain the double barrel.
+room(1,6,3,6,3.14,'forge');
+room(1,7,2,9,3.05,'forge');
+room(1,10,3,10,3.20,'forge');
+// The sluice bends west around a solid block and returns east via the pump hall.
+room(7,13,9,14,3.45,'sluice');
+room(3,14,7,14,3.22,'sluice');
+room(3,15,3,18,3.20,'sluice');
+room(3,18,7,18,3.45,'sluice');
+room(7,18,11,21,4.40,'sluice');
+room(9,22,10,22,3.38,'sluice');
+room(10,23,10,23,3.42,'rest');
+room(12,18,16,18,3.18,'sluice');
+room(15,19,17,21,3.75,'sluice');
+room(11,21,15,21,3.18,'sluice');
+// The refuge is followed by a second loop around the archive and ossuary.
+room(9,24,11,26,3.95,'rest');
+room(10,27,10,29,3.32,'crypt');
+room(7,29,10,29,3.52,'crypt');
+room(6,30,8,32,4.18,'crypt');
+room(3,31,6,31,3.08,'crypt');
+room(3,32,3,36,3.19,'crypt');
+room(3,36,8,36,3.44,'crypt');
+room(7,35,9,38,4.43,'crypt');
+room(12,25,15,25,3.26,'archive');
+room(15,24,18,27,4.33,'archive');
+room(15,28,15,28,3.30,'archive');
+room(11,28,14,28,3.35,'archive');
+room(9,31,12,31,3.31,'crypt');
+room(12,32,12,35,3.22,'crypt');
+room(9,35,11,35,3.33,'crypt');
+room(8,39,8,39,3.43,'vault');
+room(5,40,11,40,4.77,'vault');
+room(3,41,13,47,5.96,'vault');
+room(5,48,11,48,4.37,'vault');
+room(8,49,8,49,3.33,'vault');
+room(7,50,9,51,4.14,'rest');
+for(const [c,r] of [[5,8],[11,8],[8,19],[16,26],[5,42],[11,42],[5,45],[11,45]]) cells[r][c]=null;
+for(let r=6;r<=10;r++) for(const c of [4,5,11,12]) if(cell(c,r)) cell(c,r).floor=c===4||c===12?.70:.35;
+for(const r of [6,10]) cell(3,r).floor=.35;
+for(let r=45;r<=47;r++) for(let c=7;c<=9;c++) cell(c,r).floor=r===46?.54:.27;
+for(const r of [19,20]) cell(17,r).floor=.32;
+const gates=[[8,4],[8,12],[10,23],[8,39],[8,49]].map(([c,r],id)=>({id,c,r,x:(c+.5)*tileSize,z:r*tileSize+.26}));
+const spawn={x:8.54*tileSize,z:1.57*tileSize};
+const checkpoint={x:10.48*tileSize,z:24.42*tileSize};
+const exitPoint=[8.48*tileSize,51.42*tileSize];
+const at=(c,r)=>[c*tileSize,r*tileSize];
+const lampSites=[
+  [7.15,2.00,2.12,.78],[8.86,4.30,2.46,.64],
+  [11.79,6.48,2.80,.84],[6.27,10.81,2.31,.63],[1.25,8.34,1.88,.90],[2.62,10.75,1.87,.76],
+  [5.36,14.82,1.91,.93,1],[3.23,16.21,1.86,.75,1],[3.32,18.75,2.04,.80,1],
+  [7.25,20.63,2.52,.81,1],[10.82,22.62,2.43,.86,1],[15.25,19.82,2.12,.69,1],[17.58,20.77,2.34,.68,1],
+  [9.20,24.46,2.37,.88],[11.79,26.65,2.46,.83],[15.28,24.33,2.25,.79],[18.67,25.38,2.12,.89],
+  [10.26,28.85,2.01,.65],[6.29,31.74,2.35,.84],[3.26,32.40,2.07,.70],
+  [3.37,36.72,2.21,.82],[7.29,37.30,2.79,.76],[12.70,34.81,1.95,.73],[8.81,38.70,2.29,.73],
+  [5.09,40.66,2.61,.64,1],[13.58,42.83,2.68,.68,1],[6.17,45.42,3.16,1.27,1],
+  [9.73,48.53,2.46,.67,1],[7.20,50.95,2.51,.71,1],
+].map(([x,z,y,p,cool])=>({x:x*tileSize,y,z:z*tileSize,p:p*1.10,
+  reach:x<7&&z>45.3&&z<45.5?1.40:1,style:z>=40?vaultlight:cool?slucelight:firelight}));
+const featureLights=[
+  {x:8.51*tileSize,y:3.05,z:7.57*tileSize,p:2.12,reach:1.43,cone:.79,style:firelight},
+  {x:8.50*tileSize,y:2.25,z:44.48*tileSize,p:.31,reach:1.24,style:slucelight},
+  {x:8.48*tileSize,y:2.28,z:50.88*tileSize,p:.56,reach:1.05,style:slucelight},
+];
+const paletteFor={
+  iron:{wall:'slate',floor:'flagstone',trim:'plinth'}, forge:{wall:'ashStone',floor:'ashFloor',trim:'oak'},
+  rest:{wall:'chalk',floor:'flagstone',trim:'verdigris'}, vault:{wall:'vaultStone',floor:'veilFloor',trim:'verdigris'},
+  sluice:{wall:'sluiceStone',floor:'sluiceFloor',trim:'verdigris'}, crypt:{wall:'cryptStone',floor:'upper',trim:'plinth'},
+  archive:{wall:'oak',floor:'ashFloor',trim:'chalk'},
+};
+
+function tileAt(x,z) { return cell(Math.floor(x/tileSize),Math.floor(z/tileSize)); }
+function floorAt(x,z) { return tileAt(x,z)?.floor ?? 0; }
+function gateAt(x,z) {
+  const c=Math.floor(x/tileSize), r=Math.floor(z/tileSize);
+  return gates.find(gate=>gate.c===c&&gate.r===r);
+}
+function texturedVertex(p,axis,brightness,scale) {
+  const [x,y,z]=p;
+  const u=axis==='side'?z:x;
+  const v=axis==='flat'?z:-y;
+  return [x,y,z,u*scale,v*scale,.56+brightness];
+}
+
+function quadTo(mesh,pts,material,axis='front',light=0,scale=.52) {
+  const [a,b,c,d]=pts.map(p=>texturedVertex(p,axis,light,scale));
+  mesh.push([a,b,c,material],[a,c,d,material]);
+}
+
+function triangleTo(mesh,pts,material,light=0) {
+  const [a,b,c]=pts.map(p=>texturedVertex(p,'front',light,.42));
+  mesh.push([a,b,c,material]);
+}
+
+function cuboid(mesh,x,y,z,X,Y,Z,mat,light=0) {
+  const [a,b,c,d]=[[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]];
+  const [e,f,g,h]=[[x,Y,z],[X,Y,z],[X,Y,Z],[x,Y,Z]];
+  quadTo(mesh,[e,f,g,h],mat,'flat',light+.15);
+  quadTo(mesh,[a,b,c,d],mat,'flat',light-.15);
+  quadTo(mesh,[a,b,f,e],mat,'front',light+.025);
+  quadTo(mesh,[b,c,g,f],mat,'side',light-.095);
+  quadTo(mesh,[c,d,h,g],mat,'front',light-.015);
+  quadTo(mesh,[d,a,e,h],mat,'side',light+.075);
+}
+
+function surfaceWall(mesh,x,z,X,Z,y,Y,material,light=0) {
+  if(Y-y<.011) return;
+  quadTo(mesh,[[x,y,z],[X,y,Z],[X,Y,Z],[x,Y,z]],material,x===X?'side':'front',light-.034);
+}
+
+function wheel(mesh,x,y,z,profile,mat,n=11) {
+  for(let k=0;k<n;k++) {
+    const a=k/n*Math.PI*2, b=(k+1)/n*Math.PI*2;
+    for(let j=1;j<profile.length;j++) {
+      const [r,h]=profile[j-1],[R,H]=profile[j];
+      quadTo(mesh,[[x+r*Math.cos(a),y+h,z+r*Math.sin(a)],[x+r*Math.cos(b),y+h,z+r*Math.sin(b)],
+        [x+R*Math.cos(b),y+H,z+R*Math.sin(b)],[x+R*Math.cos(a),y+H,z+R*Math.sin(a)]],mat[j-1]||mat.at(-1),
+      Math.abs(Math.cos(a))>.57?'side':'front',-.12*Math.cos(a)+.09*(Math.sin(a)+1));
+    }
+  }
+}
+
+function jewel(mesh,x,y,z,r,h,mat,angle=0,light=.15) {
+  for(let k=0;k<4;k++) {
+    const a=angle+k*Math.PI/2,b=a+Math.PI/2;
+    const p=[x+r*Math.cos(a),y,z+r*Math.sin(a)], q=[x+r*Math.cos(b),y,z+r*Math.sin(b)];
+    triangleTo(mesh,[p,q,[x,y+h,z]],mat,light+(k===1?.16:0));
+    triangleTo(mesh,[q,p,[x,y-h,z]],mat,light-.06);
+  }
+}
+
+function arch(mesh,c,r,y=0,material='plinth') {
+  const x=(c+.5)*tileSize,z=r*tileSize+.012, radius=1.015, spring=y+1.89;
+  cuboid(mesh,x-radius-.17,y,z-.095,x-radius+.07,spring+.13,z+.10,material);
+  cuboid(mesh,x+radius-.07,y,z-.095,x+radius+.17,spring+.13,z+.10,material);
+  for(const side of [-1,1]) {
+    const xx=x+side*radius;
+    cuboid(mesh,xx-.16,y+.24,z-.121,xx+.16,y+.33,z+.119,'chalk');
+    cuboid(mesh,xx-.18,spring-.09,z-.125,xx+.18,spring+.055,z+.126,'chalk');
+  }
+  for(let k=0;k<10;k++) {
+    const a=k/10*Math.PI,b=(k+1)/10*Math.PI;
+    const p=(theta,rr,depth)=>[x+Math.cos(theta)*rr,spring+Math.sin(theta)*rr,depth];
+    quadTo(mesh,[p(a,radius-.052,z-.103),p(b,radius-.052,z-.103),p(b,radius+.14,z-.10),p(a,radius+.14,z-.10)],
+      k%2?'chalk':material,'front',.11);
+    quadTo(mesh,[p(a,radius-.052,z+.09),p(b,radius-.052,z+.09),p(b,radius+.14,z+.09),p(a,radius+.14,z+.09)],material,'front',.08);
+    quadTo(mesh,[p(a,radius-.052,z-.103),p(b,radius-.052,z-.103),p(b,radius-.052,z+.09),p(a,radius-.052,z+.09)],material,'side',-.06);
+  }
+}
+
+function hangingBanner(mesh,c,r,hue,height=4.27) {
+  const x=c*tileSize,z=r*tileSize;
+  const top=height-4.27;
+  quadTo(mesh,[[x-.43,4.27+top,z],[x+.43,4.27+top,z],[x+.38,2.78+top,z+.055],[x-.40,2.72+top,z+.045]],hue,'front',.14);
+  triangleTo(mesh,[[x-.40,2.72+top,z+.045],[x+.38,2.78+top,z+.055],[x-.04,2.49+top,z+.06]],hue,.12);
+  cuboid(mesh,x-.52,4.21+top,z-.02,x+.51,4.33+top,z+.10,'oak');
+  const rune = [[x,3.76+top,z-.02],[x+.11,3.51+top,z-.02],[x,3.24+top,z-.02],[x-.11,3.51+top,z-.02]];
+  triangleTo(mesh,[rune[0],rune[1],rune[2]],'bone',.22);
+  triangleTo(mesh,[rune[0],rune[2],rune[3]],'bone',.12);
+}
+
+function mountLamp(mesh,lamp) {
+  const {x,y,z}=lamp, c=Math.floor(x/tileSize), r=Math.floor(z/tileSize);
+  const sides=[
+    {neighbor:cell(c-1,r),dx:1,dz:0,d:x-c*tileSize},
+    {neighbor:cell(c+1,r),dx:-1,dz:0,d:(c+1)*tileSize-x},
+    {neighbor:cell(c,r-1),dx:0,dz:1,d:z-r*tileSize},
+    {neighbor:cell(c,r+1),dx:0,dz:-1,d:(r+1)*tileSize-z},
+  ];
+  const wall=sides.filter(s=>!s.neighbor&&s.d<1.23).sort((a,b)=>a.d-b.d)[0];
+  if(wall) {
+    const px=x-wall.dx*(wall.d-.026), pz=z-wall.dz*(wall.d-.026);
+    const width=wall.dx?.028:.145, length=wall.dz?.028:.145;
+    cuboid(mesh,px-width,y-.50,pz-length,px+width,y+.24,pz+length,'iron',.025);
+    cuboid(mesh,Math.min(px,x)-.052,y-.221,Math.min(pz,z)-.052,
+      Math.max(px,x)+.052,y-.115,Math.max(pz,z)+.052,'iron',.09);
+  } else {
+    const bottom=floorAt(x,z)+.06;
+    wheel(mesh,x,bottom,z,[[.24,0],[.18,.09],[.071,.19],[.055,Math.max(.22,y-bottom-.19)]],['iron','iron','oak'],6);
+  }
+  wheel(mesh,x,y-.28,z,[[.07,0],[.18,.06],[.25,.17],[.26,.225],[.15,.23],[0,.14]],
+    ['iron','iron','oak','verdigris','iron'],8);
+}
+
+function makeVault() {
+  const mesh=[];
+  for(let r=0;r<rows;r++) for(let c=0;c<columns;c++) {
+    const here=cell(c,r);
+    if(!here) continue;
+    const x=c*tileSize,z=r*tileSize,X=x+tileSize,Z=z+tileSize;
+    const {floor:y,ceiling:Y,theme}=here, style=paletteFor[theme];
+    quadTo(mesh,[[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],style.floor,'flat',.088,.41);
+    quadTo(mesh,[[x,Y,z],[X,Y,z],[X,Y,Z],[x,Y,Z]],'ceiling','flat',-.147,.42);
+    const borders=[[c,r-1,x,z,X,z,.055],[c+1,r,X,z,X,Z,-.031],[c,r+1,X,Z,x,Z,.027],[c-1,r,x,Z,x,z,-.064]];
+    for(const [cc,rr,a,b,d,e,light] of borders) {
+      const adjacent=cell(cc,rr);
+      if(!adjacent) {
+        surfaceWall(mesh,a,b,d,e,y,Y,style.wall,light);
+        const inset=.009;
+        const sideX=a===d?(cc<c?inset:-inset):0, sideZ=b===e?(rr<r?inset:-inset):0;
+        surfaceWall(mesh,a+sideX,b+sideZ,d+sideX,e+sideZ,y+.02,y+.25,style.trim,light+.10);
+        if(Y>4) surfaceWall(mesh,a+sideX,b+sideZ,d+sideX,e+sideZ,Y-.57,Y-.36,style.trim,light-.04);
+      } else {
+        if(adjacent.floor>y) surfaceWall(mesh,a,b,d,e,y,adjacent.floor,style.trim,light+.03);
+        if(adjacent.ceiling<Y) surfaceWall(mesh,a,b,d,e,adjacent.ceiling,Y,style.wall,light);
+      }
+    }
+  }
+  for(const door of gates) arch(mesh,door.c,door.r+.12,0,door.id>=2?'verdigris':'chalk');
+  arch(mesh,8,51.36,0,'chalk');
+  hangingBanner(mesh,7.16,3.88,'rustCloth',3.16);
+  hangingBanner(mesh,9.84,3.88,'rustCloth',3.16);
+  hangingBanner(mesh,5.72,10.93,'rustCloth');
+  hangingBanner(mesh,11.27,10.94,'rustCloth');
+  hangingBanner(mesh,6.32,47.68,'darkCloth',4.62);
+  hangingBanner(mesh,10.74,47.68,'darkCloth',4.62);
+  hangingBanner(mesh,9.28,26.80,'darkCloth',3.48);
+  hangingBanner(mesh,17.15,24.22,'rustCloth',3.91);
+  hangingBanner(mesh,7.31,38.78,'darkCloth',4.08);
+  hangingBanner(mesh,9.62,38.78,'darkCloth',4.08);
+  for(const [c,r,h] of [[5.18,7.02,4.55],[11.85,7.02,4.55],[5.24,10.58,4.55],[11.74,10.59,4.55],
+    [4.11,41.52,4.92],[12.80,41.54,4.92],[4.09,46.39,4.92],[12.80,46.37,4.92],
+    [6.15,30.35,3.78],[8.71,32.65,3.78],[7.13,37.55,4.08],[9.84,37.52,4.08]]) {
+    const [x,z]=at(c,r), y=floorAt(x,z);
+    cuboid(mesh,x-.19,y,z-.18,x+.19,y+h,z+.18,'chalk',.01);
+    cuboid(mesh,x-.27,y+.06,z-.25,x+.27,y+.26,z+.25,'plinth',.08);
+    cuboid(mesh,x-.25,y+h-.32,z-.25,x+.25,y+h-.17,z+.25,'verdigris',.06);
+  }
+  const [forgeX,forgeZ]=at(8.51,7.57);
+  cuboid(mesh,forgeX-.12,3.92,forgeZ-.12,forgeX+.12,5.24,forgeZ+.12,'oak');
+  wheel(mesh,forgeX,3.22,forgeZ,[[0,0],[.74,0],[.88,.13],[.73,.35],[.55,.54],[.38,.82],[0,.86]],
+    ['emberGlass','iron','ashStone','iron','oak','oak'],10);
+  jewel(mesh,forgeX,3.22,forgeZ,.33,.18,'flameHeart');
+  const [bellX,bellZ]=at(8.50,46.10);
+  cuboid(mesh,bellX-.17,5.23,bellZ-.17,bellX+.17,5.97,bellZ+.17,'iron');
+  wheel(mesh,bellX,3.46,bellZ,[[0,0],[1.13,0],[1.31,.13],[1.22,.25],[.87,.55],[.68,1.20],[.42,1.79],[0,1.81]],
+    ['ceiling','iron','verdigris','verdigris','bossArmor','iron','iron'],13);
+  jewel(mesh,bellX,3.40,bellZ,.17,.30,'emberGlass');
+  for(const lamp of lampSites) mountLamp(mesh,lamp);
+  for(const [c,r] of [[8.5,13.24],[10.5,22.72],
+    [10.5,24.24],[10.5,26.70],[8.5,38.63],[8.5,40.28],[8.5,48.63],[8.5,50.22]]) {
+    const [x,z]=at(c,r), y=floorAt(x,z);
+    cuboid(mesh,x-.24,y+.014,z-.13,x+.24,y+.034,z+.13,'lens');
+  }
+  for(const [c,r,yaw] of [[8.50,14.50,-Math.PI/2],[5.10,14.50,-Math.PI/2],[3.50,16.00,0],
+    [3.50,17.64,0],[5.12,18.50,Math.PI/2],[7.72,18.55,Math.PI/2],[10.50,20.56,0],
+    [10.50,26.80,0],[10.50,29.48,-Math.PI/2],[7.50,29.53,0],[6.48,31.50,-Math.PI/2],
+    [3.50,33.25,0],[3.50,35.53,0],[5.62,36.50,Math.PI/2],[8.50,37.75,0]]) {
+    const [x,z]=at(c,r), y=floorAt(x,z)+.012;
+    const a=(u,v)=>[x+u*Math.cos(yaw)+v*Math.sin(yaw),y,z-u*Math.sin(yaw)+v*Math.cos(yaw)];
+    for(const v of [-.22,.14]) {
+      quadTo(mesh,[a(-.23,v-.14),a(0,v+.06),a(0,v+.19),a(-.23,v-.01)],'lens','flat');
+      quadTo(mesh,[a(0,v+.06),a(.23,v-.14),a(.23,v-.01),a(0,v+.19)],'lens','flat');
+    }
+  }
+  const [pumpX,pumpZ]=at(8.5,19.5);
+  wheel(mesh,pumpX,1.27,pumpZ,[[.17,0],[.62,0],[.91,.30],[.91,.73],[.68,1.10],[.21,1.31]],
+    ['iron','verdigris','iron','verdigris','iron'],12);
+  cuboid(mesh,pumpX-.22,2.23,pumpZ-.22,pumpX+.22,4.50,pumpZ+.22,'iron');
+  for(const [c,r] of [[15.24,24.20],[17.64,24.22],[18.65,27.64],[15.23,27.74]]) {
+    const [x,z]=at(c,r);
+    cuboid(mesh,x-.26,0,z-.25,x+.26,1.22,z+.25,'oak');
+    cuboid(mesh,x-.30,1.21,z-.28,x+.30,1.32,z+.28,'iron');
+    for(let j=0;j<4;j++) cuboid(mesh,x-.22+j*.11,1.32,z-.19,x-.14+j*.11,1.63+hash(c,j)*.23,z+.17,j%2?'darkCloth':'rustCloth',.04);
+  }
+  return mesh;
+}
+const vaultChunks=new Map();
+const chunkSize=tileSize*6;
+const vaultMist=roomAir();
+bakedLight=bakeLights([...lampSites.map(lamp=>({...lamp,y:lamp.y+.12})),...featureLights]);
+for(const face of makeVault()) {
+  const col=Math.floor((face[0][0]+face[1][0]+face[2][0])/3/chunkSize);
+  const row=Math.floor((face[0][2]+face[1][2]+face[2][2])/3/chunkSize);
+  const key=col+row*columns;
+  if(!vaultChunks.has(key)) vaultChunks.set(key,{x:(col+.5)*chunkSize,z:(row+.5)*chunkSize,mesh:[]});
+  vaultChunks.get(key).mesh.push(face);
+}
+function gateMesh(door,amount) {
+  const mesh=[], {x,z,id}=door, move=ease(amount)*3.43;
+  cuboid(mesh,x-.98,move+.035,z-.074,x+.98,move+3.01,z+.123,id>=2?'bossArmor':'iron',.05);
+  for(const h of [.26,2.57]) cuboid(mesh,x-.981,move+h,z-.125,x+.981,move+h+.079,z-.071,'verdigris',.14);
+  jewel(mesh,x,move+1.51,z-.159,.126,.245,amount>.05?'aqua':'seal',.58,.24);
+  return mesh;
+}
+</script>
+<script>
+'use strict';
+
+const weapons = [
+  { id:'crossbow', name:'Cinder Crossbow', capacity:1, reserve:44, starter:32, cooldown:.24, range:32, damage:85, rays:1, spread:0, recoil:.60, recovery:4.1, reload:1.10, seat:.88, color:'#f6cc94', trace:'#f9d4a3' },
+  { id:'shatter', name:'Splinter Double Barrel', capacity:2, reserve:32, starter:16, cooldown:.77, range:13, damage:17, rays:9, spread:.135, recoil:1.65, recovery:3.6, reload:1.28, seat:.49, color:'#ffab68', trace:'#ffe0ac', flash:.14 },
+  { id:'tide', name:'Nighttide SMG', capacity:22, reserve:198, starter:132, cooldown:.096, range:20, damage:16, rays:1, spread:.024, recoil:.57, recovery:6.2, reload:1.16, seat:.78, automatic:true, color:'#a8eee2', trace:'#c2fff1', flash:.059 },
+];
+const armory=()=>weapons.map((weapon,i)=>({owned:i===0,loaded:i===0?weapon.capacity:0,stash:i===0?weapon.starter:0,
+  ...(i===0?{cocked:true}:{})}));
+const currentGun=()=>weapons[game.selected];
+const currentSupply=()=>game.guns[game.selected];
+
+function findGun(index) {
+  const supply=game.guns[index], weapon=weapons[index];
+  if(!supply.owned) {
+    supply.owned=true;
+    supply.loaded=weapon.capacity;
+    supply.stash=weapon.starter;
+    addNotice(`ACQUIRED · ${weapon.name.toUpperCase()}`);
+    selectGun(index);
+  } else supply.stash=Math.min(weapon.reserve,supply.stash+Math.ceil(weapon.starter*.55));
+}
+
+function selectGun(index) {
+  if(!game.guns[index]?.owned||index===game.selected) return;
+  game.reload=null;
+  game.selected=index;
+  game.switching=.28;
+  game.recoil=0;
+  game.bloom=0;
+  game.shotTime=-99;
+  puff(750,.055,.11);
+}
+
+function cycleGun(delta) {
+  for(let i=1;i<=weapons.length;i++) {
+    const index=(game.selected+i*delta+weapons.length)%weapons.length;
+    if(game.guns[index].owned) {selectGun(index);return;}
+  }
+}
+
+function tryReload() {
+  const gun=currentGun(), supply=currentSupply();
+  if(game.mode!=='play'||game.reload||supply.loaded>=gun.capacity||!supply.stash) return;
+  const count=Math.min(gun.capacity-supply.loaded,supply.stash), scatter=gun.id==='shatter';
+  const bow=gun.id==='crossbow', empty=supply.loaded===0;
+  const total=scatter?gun.reload-(2-count)*.23:gun.automatic&&!empty?1.02:gun.reload;
+  const seat=gun.automatic&&!empty?.73:gun.seat;
+  game.reload={weapon:game.selected,time:bow&&supply.cocked?.56:0,remaining:count,initial:supply.loaded,empty,
+    total,next:seat,step:scatter?.23:0};
+  game.recoil=0;
+  game.bloom=0;
+  puff(bow?320:scatter?1180:780,bow?.12:.17,.13);
+  if(!bow) ping(scatter?250:420,.024,.15,0,.62);
+}
+
+function updateGun(dt) {
+  game.cooldown=Math.max(0,game.cooldown-dt);
+  game.switching=Math.max(0,game.switching-dt);
+  game.recoil=Math.max(0,game.recoil-dt*currentGun().recovery);
+  game.bloom=Math.max(0,game.bloom-dt*(game.held?1.08:2.45));
+  if(!game.reload) return;
+  const load=game.reload, supply=game.guns[load.weapon], gun=currentGun(), before=load.time;
+  load.time+=dt;
+  const crossed=time=>before<time&&load.time>=time;
+  if(gun.id==='crossbow'&&!supply.cocked&&crossed(.49)) {
+    supply.cocked=true;puff(1140,.20,.12);ping(358,.031,.20,0,1.11);
+  }
+  if(gun.id==='shatter'&&crossed(.25)) {puff(510,.12,.17);ping(1120,.028,.23,0,.62);}
+  if(gun.automatic&&crossed(.26)) puff(295,.12,.16);
+  if(gun.automatic&&load.empty&&crossed(1.02)) {puff(850,.18,.12);ping(283,.044,.13,0,.72);}
+  if(load.remaining&&load.time>=load.next) {
+    const n=load.step?1:load.remaining;
+    supply.loaded+=n;
+    supply.stash-=n;
+    load.remaining-=n;
+    load.next+=load.step;
+    puff(gun.automatic?435:gun.id==='crossbow'?750:1455,.16,.12);
+    ping(gun.automatic?700:425,.029,.16,0,1.16);
+  }
+  if(load.time>=load.total) {
+    game.reload=null;
+    if(gun.id==='shatter') {puff(617,.24,.14);ping(203,.066,.19,0,.58);}
+  }
+}
+
+function registerHit(gun) {
+  game.hits++;game.hitTime=game.clock;game.hitStrength=gun.recoil;
+  ping(gun.automatic?990:gun.id==='shatter'?530:660,.026,.12,0,.78);
+}
+
+function fire() {
+  if(game.mode!=='play'||game.cooldown>0||game.switching>.04) return;
+  const gun=currentGun(), supply=currentSupply();
+  if(game.reload) return;
+  if(!supply.loaded) {
+    if(supply.stash) tryReload();
+    else if(game.clock-game.dryAt>.27) {game.dryAt=game.clock;puff(1020,.12,.08);addNotice('OUT OF AMMO');}
+    return;
+  }
+  supply.loaded--;
+  game.fired++;
+  game.cooldown=gun.cooldown;
+  game.shotTime=game.clock;
+  game.shotGun=game.selected;
+  game.recoil=gun.recoil;
+  game.tracers=[];
+  if(gun.id==='crossbow') {
+    supply.cocked=false;
+    puff(970,.15,.11);ping(292,.086,.22,0,.52);puff(310,.11,.15,.03);
+    launchPlayerBolt();
+    game.pattern=0;
+    return;
+  }
+  if(gun.id==='shatter') {puff(138,.45,.43);puff(552,.27,.27);ping(94,.067,.25,0,.52);puff(260,.12,.25,.045);}
+  if(gun.id==='tide') {ping(425,.036,.081,0,.62);puff(1670,.115,.089);puff(550,.095,.082);}
+  let hit=false;
+  const spread=gun.spread+(gun.automatic?game.bloom*.102:0);
+  const roll=game.fired*2.399963;
+  for(let i=0;i<gun.rays;i++) {
+    const radius=gun.rays>1?i===0?0:spread*(.44+.56*Math.sqrt(i/(gun.rays-1))):
+      spread*(gun.automatic?.54+.46*hash(game.fired,31):.38);
+    const azimuth=roll+i*2.399963;
+    const sx=Math.cos(azimuth)*radius, sy=Math.sin(azimuth)*radius*.74;
+    hit=tracePulse(player.yaw+sx,player.pitch+sy,gun,i)||hit;
+  }
+  game.pattern=spread;
+  if(gun.automatic) game.bloom=clamp(game.bloom+.22,0,1);
+  player.pitch=clamp(player.pitch+(gun.id==='shatter'?.027:.0049),-.93,.93);
+  if(hit) registerHit(gun);
+}
+
+function poly(points,color) {
+  const y0=Math.max(0,Math.floor(Math.min(...points.map(p=>p[1]))));
+  const y1=Math.min(H,Math.ceil(Math.max(...points.map(p=>p[1]))));
+  ctx.fillStyle=color;
+  for(let y=y0;y<y1;y++) {
+    const xs=[];
+    for(let j=0;j<points.length;j++) {
+      const a=points[j],b=points[(j+1)%points.length];
+      if((a[1]>y+.5)===(b[1]>y+.5)) continue;
+      xs.push(lerp(a[0],b[0],(y+.5-a[1])/(b[1]-a[1])));
+    }
+    xs.sort((a,b)=>a-b);
+    for(let n=1;n<xs.length;n+=2) ctx.fillRect(Math.round(xs[n-1]),y,Math.ceil(xs[n])-Math.round(xs[n-1]),1);
+  }
+}
+
+</script>
+<script>
+'use strict';
+
+const viewMaterials={
+  gunGray:[111,119,137],gunIron:[62,67,85],gunEdge:[165,173,173],gunVoid:[23,24,34],
+  gunBronze:[171,111,59],gunBrass:[220,169,101],gunWood:[118,64,46],gunGrain:[158,87,57],
+  gunBlue:[72,102,114],gunBlueEdge:[107,143,150],gunHide:[75,55,48],gunCloth:[53,48,62],
+  gunLeather:[108,78,62],gunCord:[205,170,113],gunRed:[148,64,47],gunWhite:[251,229,173],
+  muzzleGold:[254,157,65],muzzleCream:[255,222,141],
+};
+for(const [name,base] of Object.entries(viewMaterials)) {
+  const kind=name==='gunWood'||name==='gunGrain'?'wood':name==='gunBlue'||name==='gunGray'?'metal':'flat';
+  generateTexture(name,base,kind,name.startsWith('muzzle')?1:0);
+}
+
+const weaponLayer=document.createElement('canvas');
+weaponLayer.width=W;weaponLayer.height=H;
+const weaponContext=weaponLayer.getContext('2d');
+const weaponImage=weaponContext.createImageData(W,H);
+const weaponSurface={color:new Uint32Array(weaponImage.data.buffer),depth:new Float32Array(W*H)};
+const stepPose=(value,a,b)=>ease(clamp((value-a)/(b-a),0,1));
+const poseBetween=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
+const posePath=(time,frames)=>{
+  for(let i=1;i<frames.length;i++) {
+    if(time<=frames[i][0]) return poseBetween(frames[i-1][1],frames[i][1],stepPose(time,frames[i-1][0],frames[i][0]));
+  }
+  return frames.at(-1)[1];
+};
+
+function vgFace(mesh,a,b,c,material) {mesh.push([a,b,c,material]);}
+function vgQuad(mesh,a,b,c,d,material) {vgFace(mesh,a,b,c,material);vgFace(mesh,a,c,d,material);}
+function vgLoft(mesh,sections,material) {
+  const rings=sections.map(([z,x,X,y,Y,bevel])=>[[x+bevel,y],[X-bevel,y],[X,y+bevel],[X,Y-bevel],
+    [X-bevel,Y],[x+bevel,Y],[x,Y-bevel],[x,y+bevel]].map(([u,v])=>[u,v,z]));
+  for(let j=1;j<rings.length;j++) {
+    const a=rings[j-1], b=rings[j];
+    for(let i=0;i<8;i++) vgQuad(mesh,a[i],a[(i+1)%8],b[(i+1)%8],b[i],material);
+  }
+  const a=rings[0], b=rings.at(-1);
+  for(let i=1;i<7;i++) {vgFace(mesh,a[0],a[i+1],a[i],material);vgFace(mesh,b[0],b[i],b[i+1],material);}
+}
+function vgBox(mesh,x,y,z,X,Y,Z,material,bevel=.007) {
+  vgLoft(mesh,[[z,x,X,y,Y,bevel],[Z,x,X,y,Y,bevel]],material);
+}
+function vgRod(mesh,a,b,start,end,material,count=7,hole=0) {
+  const d=b.map((v,i)=>v-a[i]), distance=Math.hypot(...d), n=d.map(v=>v/distance);
+  if(distance<.0001) return;
+  const axis=Math.abs(n[1])>.90?[1,0,0]:[0,1,0];
+  const u=[axis[1]*n[2]-axis[2]*n[1],axis[2]*n[0]-axis[0]*n[2],axis[0]*n[1]-axis[1]*n[0]];
+  const len=Math.hypot(...u), r=u.map(v=>v/len), t=[n[1]*r[2]-n[2]*r[1],n[2]*r[0]-n[0]*r[2],n[0]*r[1]-n[1]*r[0]];
+  const ring=(center,radius)=>Array.from({length:count},(_,i)=>{
+    const angle=i/count*Math.PI*2;
+    return center.map((p,j)=>p+radius*(r[j]*Math.cos(angle)+t[j]*Math.sin(angle)));
+  });
+  const p=ring(a,start), q=ring(b,end), i0=hole?ring(a,hole):null, i1=hole?ring(b,hole):null;
+  for(let i=0;i<count;i++) {
+    const j=(i+1)%count;
+    vgQuad(mesh,p[i],p[j],q[j],q[i],material);
+    if(hole) {
+      vgQuad(mesh,p[j],p[i],i0[i],i0[j],material);
+      vgQuad(mesh,q[i],q[j],i1[j],i1[i],material);
+      vgQuad(mesh,i0[j],i0[i],i1[i],i1[j],'gunVoid');
+    } else {
+      vgFace(mesh,a,p[j],p[i],material);vgFace(mesh,b,q[i],q[j],material);
+    }
+  }
+}
+
+function rotatePart([x,y,z],pitch=0,yaw=0,roll=0) {
+  [x,z]=[x*Math.cos(yaw)+z*Math.sin(yaw),z*Math.cos(yaw)-x*Math.sin(yaw)];
+  [y,z]=[y*Math.cos(pitch)+z*Math.sin(pitch),z*Math.cos(pitch)-y*Math.sin(pitch)];
+  return [x*Math.cos(roll)-y*Math.sin(roll),y*Math.cos(roll)+x*Math.sin(roll),z];
+}
+function placeMesh(dst,src,position,pitch=0,yaw=0,roll=0) {
+  const map=p=>rotatePart(p,pitch,yaw,roll).map((v,i)=>v+position[i]);
+  for(const [a,b,c,color] of src) dst.push([map(a),map(b),map(c),color]);
+}
+
+function upperSight(mesh,z,y,width=.057) {
+  vgBox(mesh,-width,y,z-.029,width,y+.017,z+.029,'gunIron');
+  for(const s of [-1,1]) vgBox(mesh,s*width*.84-.009,y+.014,z-.018,s*width*.84+.009,y+.050,z+.019,'gunEdge',.004);
+}
+function beadSight(mesh,z,y,color='gunBrass') {
+  vgBox(mesh,-.026,y,z-.022,.026,y+.020,z+.024,'gunIron');
+  vgBox(mesh,-.011,y+.017,z-.014,.011,y+.039,z+.015,color,.004);
+}
+
+const triggerHand=[];
+vgLoft(triggerHand,[[-.29,-.055,.093,-.242,-.120,.026],[-.13,-.061,.083,-.201,-.084,.024],
+  [-.046,-.037,.077,-.171,-.061,.024]],'gunCloth');
+vgBox(triggerHand,-.057,-.161,-.146,.083,-.065,-.097,'gunHide',.019);
+vgLoft(triggerHand,[[-.108,-.038,.071,-.157,-.053,.018],[-.054,-.034,.084,-.153,-.026,.022],
+  [.018,-.043,.074,-.127,-.032,.018]],'gunLeather');
+for(let i=0;i<3;i++) {
+  const y=-.071-i*.020;
+  vgRod(triggerHand,[.062,y,-.047],[.037,y+.004,.020],.018,.013,'gunHide',5);
+  vgRod(triggerHand,[.037,y+.004,.020],[-.024,y+.013,.025],.013,.011,'gunLeather',5);
+}
+vgRod(triggerHand,[.070,-.049,-.023],[.049,-.017,.061],.018,.013,'gunLeather',6);
+
+function supportHand(mesh,anchor,wrist,roll=.14) {
+  vgRod(mesh,wrist,anchor.map((v,i)=>v+[0,-.035,-.045][i]),.064,.052,'gunCloth',6);
+  const hand=[];
+  vgBox(hand,-.053,-.065,-.066,.045,-.008,.025,'gunLeather',.015);
+  vgBox(hand,-.060,-.056,-.049,-.041,-.020,.034,'gunHide',.006);
+  for(let i=0;i<3;i++) {
+    const z=-.043+i*.027;
+    vgRod(hand,[.021,-.034,z],[.049,-.005,z+.008],.013,.011,'gunHide',5);
+    vgRod(hand,[.049,-.005,z+.008],[.035,.022,z+.011],.011,.009,'gunLeather',5);
+  }
+  vgRod(hand,[-.044,-.016,-.032],[-.030,.027,.020],.015,.010,'gunLeather',5);
+  placeMesh(mesh,hand,anchor,0,0,roll);
+}
+const boltModel=[];
+vgRod(boltModel,[0,0,-.224],[0,0,.231],.009,.008,'gunCord',6);
+vgRod(boltModel,[0,0,.221],[0,0,.295],.022,.001,'gunEdge',5);
+for(const s of [-1,1]) {
+  vgFace(boltModel,[0,0,-.230],[s*.024,0,-.207],[0,0,-.132],'gunRed');
+  vgFace(boltModel,[0,0,-.132],[s*.024,0,-.207],[0,0,-.230],'gunRed');
+}
+vgFace(boltModel,[0,0,-.230],[0,.025,-.205],[0,0,-.130],'gunRed');
+vgFace(boltModel,[0,0,-.130],[0,.025,-.205],[0,0,-.230],'gunRed');
+
+const crossbowStock=[];
+vgLoft(crossbowStock,[[-.34,-.063,.063,-.141,-.004,.024],[-.18,-.076,.076,-.144,.025,.020],
+  [.08,-.070,.070,-.093,.044,.017],[.45,-.043,.043,-.067,.038,.013],[.63,-.037,.037,-.028,.020,.010]],'gunWood');
+for(const s of [-1,1]) {
+  const x=s*.061;
+  vgLoft(crossbowStock,[[-.17,x-.013,x+.013,-.081,-.047,.009],[-.02,x-.013,x+.013,-.061,-.032,.009],
+    [.20,x*.87-.011,x*.87+.011,-.046,-.021,.008]],'gunGrain');
+}
+vgBox(crossbowStock,-.046,.041,-.094,.046,.060,.586,'gunIron',.008);
+for(const s of [-1,1]) {
+  vgBox(crossbowStock,s*.032-.009,.056,-.116,s*.032+.009,.069,.574,'gunGray',.005);
+  vgBox(crossbowStock,s*.020-.009,.060,-.092,s*.020+.009,.067,.578,'gunEdge',.003);
+}
+for(const z of [-.13,.32,.58]) vgBox(crossbowStock,-.066,-.074,z-.019,.066,.052,z+.019,'gunBronze',.014);
+vgBox(crossbowStock,-.062,.033,-.138,.062,.071,-.036,'gunBronze',.011);
+for(const s of [-1,1]) vgRod(crossbowStock,[s*.047,.073,-.111],[s*.047,.081,-.111],.013,.012,'gunBrass',6);
+upperSight(crossbowStock,-.158,.050);
+vgBox(crossbowStock,-.045,-.182,-.087,.048,-.067,-.009,'gunWood',.011);
+
+function crossbowView(mesh,load,supply,age) {
+  mesh.push(...crossbowStock,...triggerHand);
+  const time=load?.time??0;
+  const draw=load?stepPose(time,.15,.49):supply.cocked?1:0;
+  const snap=!supply.cocked&&!load&&age<.145?Math.sin(age*62)*Math.exp(-age*29)*.11:0;
+  const center=[0,.091,lerp(.55,-.041,draw)+snap];
+  const bowY=.078;
+  for(const side of [-1,1]) {
+    const tip=[side*.469,bowY+.014,.489-draw*.153];
+    const a=[side*.026,bowY-.027,.490], b=[side*.192,bowY+.019,.570-draw*.035];
+    const c=[side*.331,bowY+.038,.551-draw*.090];
+    vgRod(mesh,a,b,.040,.035,'gunIron',6);
+    vgRod(mesh,b,c,.035,.026,'gunGray',6);
+    vgRod(mesh,c,tip,.026,.016,'gunIron',6);
+    vgRod(mesh,[side*.144,bowY+.040,.552-draw*.021],[side*.219,bowY+.048,.564-draw*.041],.031,.032,'gunBronze',6);
+    vgRod(mesh,[side*.435,bowY+.020,tip[2]+.019],tip,.021,.018,'gunBrass',6);
+    vgRod(mesh,tip,center,.006,.006,'gunCord',4);
+  }
+  const hold=[-.066,-.080,.293], elbow=[-.34,-.34,-.26];
+  if(!load) supportHand(mesh,hold,elbow);
+  else if(time<.56) {
+    const reach=stepPose(time,0,.16), release=stepPose(time,.49,.56);
+    const finger=poseBetween(hold,[.013,center[1]-.015,center[2]-.022],reach);
+    supportHand(mesh,poseBetween(finger,[-.25,-.16,-.093],release),elbow,-.38);
+  } else {
+    const bolt=posePath(time,[[.56,[-.32,-.17,-.092]],[.71,[-.119,.185,.152]],[.88,[0,.091,.273]]]);
+    if(time<.88) placeMesh(mesh,boltModel,bolt,lerp(.28,0,stepPose(time,.71,.88)),lerp(.31,0,stepPose(time,.60,.88)));
+    supportHand(mesh,poseBetween([bolt[0]-.025,bolt[1]-.019,bolt[2]-.151],hold,stepPose(time,.91,1.10)),elbow,-.46);
+  }
+  if(supply.loaded) placeMesh(mesh,boltModel,[0,.091,.273]);
+}
+
+const scatterStock=[], scatterBarrels=[], scatterShell=[];
+const hinge=[0,-.035,.248], chambers=[-.073,.073];
+vgLoft(scatterStock,[[-.34,-.064,.064,-.208,-.021,.023],[-.17,-.068,.068,-.143,.036,.023],
+  [-.02,-.079,.079,-.108,.058,.017],[.067,-.088,.088,-.079,.076,.016]],'gunWood');
+vgLoft(scatterStock,[[.008,-.087,.087,-.089,.090,.018],[.148,-.134,.134,-.096,.099,.023],
+  [.211,-.140,.140,-.083,.066,.023],[.256,-.122,.122,-.064,.030,.023]],'gunGray');
+vgBox(scatterStock,-.055,.088,.083,.055,.107,.166,'gunIron');
+for(const s of [-1,1]) {
+  vgRod(scatterStock,[s*.143,-.010,.202],[s*.155,-.010,.202],.020,.019,'gunBrass',8);
+  vgBox(scatterStock,s*.105-.006,-.031,.100,s*.118+.006,-.012,.180,'gunBronze',.002);
+}
+vgLoft(scatterBarrels,[[.126,-.135,.135,-.114,-.032,.017],[.30,-.119,.119,-.132,-.035,.022],
+  [.468,-.107,.107,-.092,-.035,.014]],'gunWood');
+for(const x of chambers) {
+  vgRod(scatterBarrels,[x,.069,.008],[x,.069,.818],.068,.055,'gunGray',8,.044);
+  vgRod(scatterBarrels,[x,.069,.004],[x,.069,.097],.072,.072,'gunIron',8,.044);
+  vgRod(scatterBarrels,[x,.069,.789],[x,.069,.826],.056,.056,'gunEdge',8,.043);
+}
+vgBox(scatterBarrels,-.038,.119,.092,.038,.130,.774,'gunIron',.004);
+beadSight(scatterBarrels,.779,.125);
+for(let j=0;j<4;j++) vgBox(scatterBarrels,-.118+j*.003,-.099,.23+j*.049,.118-j*.003,-.082,.245+j*.049,'gunGrain',.004);
+vgRod(scatterShell,[0,0,-.055],[0,0,.076],.038,.037,'gunRed',8);
+vgRod(scatterShell,[0,0,-.069],[0,0,-.035],.042,.039,'gunBrass',8);
+vgRod(scatterShell,[0,0,-.071],[0,0,-.067],.014,.015,'gunIron',8);
+
+function scatterView(mesh,load,supply) {
+  mesh.push(...scatterStock,...triggerHand);
+  const time=load?.time??0;
+  const open=load?stepPose(time,.045,.285)*(1-stepPose(time,load.total-.28,load.total-.060)):0;
+  const angle=-open*.66;
+  const joint=(point)=>rotatePart(point,angle).map((v,i)=>v+hinge[i]);
+  const reservePose=joint([-.081,-.094,.325]);
+  const elbow=[-.35,-.34,-.15];
+  placeMesh(mesh,scatterBarrels,hinge,angle);
+  if(!load) {supportHand(mesh,reservePose,elbow);return;}
+  let hand=reservePose;
+  const empty=2-load.initial;
+  for(let i=0;i<2;i++) {
+    const x=chambers[i], end=.49+.23*i, start=end-.205;
+    if(i>=empty||i<empty-load.remaining) placeMesh(mesh,scatterShell,joint([x,.069,.056]),angle);
+    else if(time>=start&&time<end&&i<empty) {
+      const incoming=poseBetween([x-.13,.180,.008],[x,.069,.055],stepPose(time,start,end));
+      const at=joint(incoming);
+      placeMesh(mesh,scatterShell,at,angle,lerp(.26,0,stepPose(time,start,end)));
+      hand=[at[0]-.025,at[1]-.033,at[2]-.06];
+    } else if(time>.23&&time<.44) {
+      const dt=time-.23;
+      placeMesh(mesh,scatterShell,joint([x-dt*.84,.069+dt*.70,.046-dt*1.52]),angle+dt*4);
+    }
+  }
+  supportHand(mesh,hand,elbow,-.19);
+}
+
+const tideBody=[], tideMag=[], tideCase=[], handle=[];
+vgLoft(tideBody,[[-.184,-.080,.080,-.068,.094,.017],[.060,-.101,.101,-.091,.108,.022],
+  [.381,-.091,.091,-.085,.108,.015],[.462,-.073,.073,-.061,.081,.015]],'gunBlue');
+vgBox(tideBody,-.085,.100,-.168,.085,.122,.402,'gunBlueEdge',.010);
+vgBox(tideBody,-.102,-.079,.051,.102,-.040,.271,'gunIron',.013);
+vgBox(tideBody,-.087,-.152,.095,.087,-.057,.255,'gunGray',.012);
+vgBox(tideBody,-.064,-.150,.113,.064,-.142,.229,'gunVoid',.004);
+vgBox(tideBody,-.064,-.187,-.089,.061,-.066,-.004,'gunIron',.012);
+vgRod(tideBody,[0,.030,.421],[0,.030,.699],.038,.031,'gunIron',8);
+vgRod(tideBody,[0,.030,.656],[0,.030,.733],.051,.051,'gunGray',8,.025);
+vgRod(tideBody,[0,.030,.712],[0,.030,.735],.055,.054,'gunEdge',8,.025);
+for(const s of [-1,1]) {
+  vgRod(tideBody,[s*.060,-.004,-.133],[s*.088,-.049,-.369],.014,.015,'gunIron',6);
+  for(let j=0;j<3;j++) vgBox(tideBody,s*.089-.004,.040,.270+j*.041,s*.089+.004,.057,.289+j*.041,'gunIron',.002);
+}
+vgBox(tideBody,-.097,-.101,-.395,.095,-.032,-.357,'gunGray',.015);
+vgBox(tideBody,.096,.054,.044,.105,.088,.222,'gunVoid',.003);
+upperSight(tideBody,-.135,.120,.069);
+beadSight(tideBody,.615,.069,'gunBlueEdge');
+vgLoft(tideMag,[[.110,-.065,.065,-.376,-.143,.013],[.202,-.065,.065,-.397,-.143,.013],
+  [.239,-.066,.066,-.363,-.143,.011]],'gunIron');
+vgBox(tideMag,-.072,-.397,.107,.072,-.365,.228,'gunGray',.008);
+for(const side of [-1,1]) vgBox(tideMag,side*.065-.003,-.340,.151,side*.065+.003,-.170,.178,'gunBlueEdge',.002);
+vgRod(tideCase,[0,0,-.030],[0,0,.030],.018,.019,'gunBrass',6);
+vgRod(handle,[-.106,.083,.120],[-.153,.083,.120],.014,.018,'gunEdge',6);
+
+function tideView(mesh,load,age) {
+  mesh.push(...tideBody,...triggerHand);
+  const time=load?.time??0;
+  const fore=[-.061,-.078,.357], elbow=[-.33,-.36,-.18];
+  const retract=load?.empty?stepPose(time,.84,.960)*(1-stepPose(time,1.00,1.07))*.105:0;
+  const boltShift=retract+Math.max(0,.052-age*.82);
+  placeMesh(mesh,handle,[0,0,-boltShift]);
+  if(!load) {
+    mesh.push(...tideMag);
+    supportHand(mesh,fore,elbow,-.08);
+    if(age<.17) placeMesh(mesh,tideCase,[.143+age*1.49,.085+age*.88-age*age*4.8,.146-age*.56],age*16,age*11);
+    return;
+  }
+  const seat=load.empty?.78:.73;
+  const old=[0,-.27*stepPose(time,.14,.38),0];
+  const fresh=[-.12*(1-stepPose(time,.44,.58)),-.29*(1-stepPose(time,.57,seat)),0];
+  if(time<.40) placeMesh(mesh,tideMag,old);
+  if(time>.43) placeMesh(mesh,tideMag,fresh);
+  const fitted=[-.002,-.327,.181];
+  const reach=poseBetween(fore,fitted,stepPose(time,.018,.146));
+  const carried=time<.42?old:fresh;
+  const holding=(time<.42?reach:fitted).map((v,i)=>v+carried[i]);
+  const hand=poseBetween(holding,fore,stepPose(time,seat+.015,load.total-.040));
+  if(load.empty&&time>.84&&time<1.095) {
+    const reach=stepPose(time,.84,.93)*(1-stepPose(time,1.006,1.095));
+    supportHand(mesh,poseBetween(hand,[-.157,.094,.101-boltShift],reach),[-.31,-.28,-.21],-.46);
+  } else supportHand(mesh,hand,elbow,-.17);
+}
+
+function colorFace(a,b,c,material,light) {
+  const u=b.map((v,i)=>v-a[i]),v=c.map((w,i)=>w-a[i]);
+  const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+  const len=Math.hypot(...n);
+  if(len<1e-8) return;
+  const dot=(-.52*n[0]+.78*n[1]-.35*n[2])/len;
+  const shade=clamp((.56+dot*.28)*light,.26,1.05);
+  const uv=p=>[...p,(p[2]*.65+p[0])*.8,(p[1]+p[0]*.25)*.9,shade];
+  drawCameraFace(uv(a),uv(b),uv(c),textures[material],weaponSurface);
+}
+function flashMesh(mesh,origin,scale) {
+  const kernel=origin.map((v,i)=>v+[0,0,.085][i]);
+  vgRod(mesh,origin,kernel,.055*scale,.077*scale,'muzzleCream',6);
+  for(let i=0;i<5;i++) {
+    const a=i*sep/5+hash(game.fired,6);
+    const spike=[kernel[0]+Math.cos(a)*scale*.134,kernel[1]+Math.sin(a)*scale*.123,kernel[2]+scale*(.085+hash(i,game.fired)*.133)];
+    vgRod(mesh,kernel,spike,.059*scale,.001,'muzzleGold',4);
+  }
+}
+function drawWeapon() {
+  const gun=currentGun(), supply=currentSupply(), load=game.reload, mesh=[];
+  const age=game.shotGun===game.selected?game.clock-game.shotTime:99;
+  const walk=STILL?0:Math.sin(game.steps*sep)*clamp(Math.hypot(player.vx,player.vz)/4,0,1);
+  const impulse=age<.26?Math.exp(-age*gun.recovery*4.2)*gun.recoil:0;
+  const r=load?stepPose(load.time,0,.23)*(1-stepPose(load.time,load.total-.26,load.total)):0;
+  const bow=gun.id==='crossbow', shotgun=gun.id==='shatter';
+  const pose=[(bow?.175:.242)+walk*.013-r*(shotgun?.050:.041),
+    (bow?-.324:-.362)+walk*.009+r*(bow?.037:shotgun?.115:.155)+impulse*.020-game.switching*.92,
+    (bow?.69:.76)-impulse*.065+r*(bow?0:shotgun?.114:.165)];
+  const pitch=(bow?.051:.053)+impulse*.12+r*(shotgun?.083:bow?.10:.02);
+  const yaw=(bow?-.138:-.201)-r*(shotgun?.325:bow?.11:.35);
+  const roll=(bow?-.047:-.075)+r*(shotgun?.29:bow?.20:.44)+walk*.014;
+  if(bow) crossbowView(mesh,load,supply,age);
+  else if(shotgun) scatterView(mesh,load,supply);
+  else tideView(mesh,load,age);
+  if(!bow&&!load&&age<gun.flash) {
+    const muzzle=shotgun?[chambers[supply.loaded%2===1?0:1],hinge[1]+.069,hinge[2]+.825]:[0,.030,.734];
+    flashMesh(mesh,muzzle,(shotgun?1.40:.76)*(1-age/(gun.flash*1.32)));
+  }
+  weaponSurface.color.fill(0);weaponSurface.depth.fill(0);
+  const lit=clamp(.88+pointLight(player.x,player.eye,player.z)*.39+Math.max(0,.10-age)*2.1,.92,1.23);
+  const transform=p=>rotatePart(p,pitch,yaw,roll).map((v,i)=>v+pose[i]);
+  for(const [a,b,c,material] of mesh) colorFace(transform(a),transform(b),transform(c),material,lit);
+  for(let y=H*.46|0;y<H-1;y++) for(let x=1;x<W-1;x++) {
+    const i=y*W+x,d=weaponSurface.depth;
+    if(!d[i]&&(d[i-1]||d[i+1]||d[i-W]||d[i+W])) weaponSurface.color[i]=0xd9231820;
+  }
+  weaponContext.putImageData(weaponImage,0,0);
+  ctx.drawImage(weaponLayer,0,0);
+}
+</script>
+<script>
+'use strict';
+
+const creatures={
+  skitter:{health:42,radius:.57,speed:2.35,turn:1.36,range:0,color:'ember'},
+  sentinel:{health:70,radius:.74,speed:1.18,turn:2.07,range:6.6,color:'ember'},
+  moth:{health:44,radius:.63,speed:1.65,turn:1.64,range:4.7,color:'aqua'},
+  clinger:{health:67,radius:.66},
+  boss:{health:840,radius:1.24,speed:1.53,turn:2.02,range:4.8,color:'core'},
+};
+const encounters={
+  entrance:[[8.56,2.91,'sentinel'],[7.55,3.50,'skitter']],
+  forgeFirst:[[7.11,7.43,'skitter'],[8.69,8.36,'sentinel'],[10.05,7.76,'skitter']],
+  forgeSecond:[[7.32,9.54,'clinger'],[9.92,9.70,'moth'],[8.56,10.20,'sentinel']],
+  stoke:[[1.43,7.37,'skitter'],[2.68,10.48,'sentinel']],
+  sluice:[[4.80,14.52,'skitter'],[3.53,17.56,'sentinel'],[6.07,18.55,'skitter'],[9.45,18.73,'moth'],[10.48,21.06,'sentinel']],
+  cistern:[[14.84,18.50,'clinger'],[16.62,20.56,'sentinel']],
+  archive:[[14.29,25.48,'skitter'],[17.97,27.41,'sentinel']],
+  ossuary:[[7.54,29.64,'moth'],[6.47,31.71,'sentinel'],[3.50,33.02,'clinger'],[4.76,36.47,'sentinel'],[7.61,37.53,'moth'],[8.57,38.43,'skitter']],
+  cloister:[[11.49,31.48,'skitter'],[12.49,34.63,'moth']],
+  boss:[[8.49,45.59,'boss']],
+  bossFirst:[[6.46,44.82,'skitter'],[10.40,44.73,'skitter']],
+  bossSecond:[[6.71,46.46,'moth'],[10.19,46.45,'moth']],
+};
+const sideEncounters=new Set(['stoke','cistern','archive','cloister']);
+let nextActor=0;
+function summon(encounter) {
+  for(const [c,r,kind] of encounters[encounter]) {
+    const [x,z]=at(c,r), settings=creatures[kind];
+    const enemy={id:++nextActor,x,z,kind,encounter,optional:sideEncounters.has(encounter),hp:settings.health,active:true,dead:0,hurt:0,wind:0,
+      phase:1,anchor:0,cycle:(kind==='boss'?1.69:1.24)+hash(c,r)*.62,px:0,pz:0,heading:0};
+    if(kind==='clinger') initClinger(enemy);
+    else burst(x,floorAt(x,z)+.45,z,kind==='moth'?'#98ddc5':'#f3a584',x+z,10,.85);
+    game.enemies.push(enemy);
+  }
+}
+const alive=()=>game.enemies.filter(e=>e.active);
+function enemyHeight(e) {
+  if(e.kind==='clinger') return e.y;
+  const floor=floorAt(e.x,e.z);
+  if(e.kind==='boss') return floor+1.57+(STILL?0:Math.sin(game.clock*2.7)*.10);
+  if(e.kind==='moth') return floor+1.48+(STILL?0:Math.sin(game.clock*4.5+e.id)*.21);
+  return floor+(e.kind==='skitter'?.51:.97);
+}
+
+function burst(x,y,z,color,seed,count=10,force=1) {
+  for(let i=0;i<count;i++) {
+    const a=hash(seed,i)*sep, b=hash(i,seed), f=(1.1+b*3.2)*force;
+    game.motes.push({x,y,z,dx:Math.cos(a)*f,dy:(.3+b*3.0)*force,dz:Math.sin(a)*f,life:.22+b*.43,color,size:i%5?1:2});
+  }
+  if(game.motes.length>240) game.motes.splice(0,game.motes.length-240);
+}
+
+function impactEnemy(enemy,damage,force,x,y,z,gun) {
+  enemy.hp=Math.max(0,enemy.hp-damage);
+  enemy.hurt=enemy.kind==='boss'?.12:.23;
+  const distance=Math.max(.25,Math.hypot(enemy.x-player.x,enemy.z-player.z));
+  enemy.px=(enemy.x-player.x)/distance*force;
+  enemy.pz=(enemy.z-player.z)/distance*force;
+  if(enemy.kind!=='boss') enemy.cycle+=Math.min(.16,.02*damage);
+  burst(x,y,z,gun.color,game.clock*131+enemy.id,gun.rays>1?3:8,.61+force*.085);
+  if(enemy.hp) return;
+  enemy.dead=.65;
+  enemy.active=false;
+  game.killed++;
+  const color=enemy.kind==='boss'?'#ebafec':'#ffb684';
+  burst(enemy.x,enemyHeight(enemy),enemy.z,color,game.clock*315,enemy.kind==='boss'?50:24,enemy.kind==='boss'?1.75:1);
+  puff(enemy.kind==='boss'?163:309,.22,enemy.kind==='boss'?.65:.28);
+}
+
+function enemyBolt(e,angle,y,velocity,mass=1) {
+  const x=e.x+Math.sin(angle)*.20,z=e.z+Math.cos(angle)*.20, h=enemyHeight(e);
+  game.bolts.push({x,y:h,z,vx:Math.sin(angle)*velocity,vy:y,vz:Math.cos(angle)*velocity,color:creatures[e.kind].color,
+    mass,damage:e.kind==='boss'?16+e.phase*2:e.kind==='moth'?11:15,life:3.2});
+}
+
+function enemyAttack(e,dist) {
+  const a=Math.atan2(player.x-e.x,player.z-e.z);
+  const power=e.kind==='boss'?5.8+e.phase*.88:e.kind==='moth'?7.0:6.6;
+  const slope=(player.eye-.38-enemyHeight(e))/Math.max(1.4,dist)*power;
+  if(e.kind==='boss') {
+    const group=e.phase===1?[-.16,0,.16]:e.phase===2?[-.25,-.125,0,.125,.25]:[-.40,-.28,-.16,0,.16,.28,.40];
+    if(e.phase===3&&e.anchor++%2===0) {
+      for(let k=0;k<10;k++) enemyBolt(e,a+.28+k*sep/10,slope*.32,power*.93,1.45);
+    } else for(const offset of group) enemyBolt(e,a+offset,slope,power,1.45);
+    puff(290,.21,.29);ping(170,.043,.28,0,1.43);
+  } else {
+    enemyBolt(e,a,slope,power);
+    puff(690,.082,.19);ping(230,.020,.16,0,1.25);
+  }
+}
+
+function updateEnemy(e,dt) {
+  if(!e.active) {
+    if(e.kind==='clinger'&&e.dead>0) dropDeadClinger(e,dt);
+    e.dead=Math.max(0,e.dead-dt);
+    return;
+  }
+  e.hurt=Math.max(0,e.hurt-dt);
+  if(e.kind==='clinger') {updateClinger(e,dt);return;}
+  const spec=creatures[e.kind];
+  const dx=player.x-e.x,dz=player.z-e.z,dist=Math.max(.03,Math.hypot(dx,dz));
+  e.heading=Math.atan2(dx,dz);
+  const visible=dist<19.5&&freeLine(e.x,enemyHeight(e),e.z,player.x,player.eye-.36,player.z);
+  const chase=visible||e.hurt>0||dist<4.1;
+  if(visible) e.cycle-=dt;
+  else e.cycle=Math.min(e.cycle,1.21);
+  if(e.kind==='boss') {
+    const phase=e.hp/spec.health<=.39?3:e.hp/spec.health<=.72?2:1;
+    if(phase>e.phase) {
+      summon(phase===2?'bossFirst':'bossSecond');
+      e.phase=phase;
+      burst(e.x,enemyHeight(e),e.z,'#ecb1ed',game.clock*400,27,1.2);
+      addNotice(phase===2?'THE WARDEN CALLS THE CRAWLERS':'THE BELL BREAKS OPEN',2.2);
+      ping(154,.069,.61);
+    }
+  }
+  if(e.kind==='skitter') {
+    e.wind=visible&&dist<2.0?clamp((.50-e.cycle)*2,0,1):0;
+    if(visible&&dist<1.18&&e.cycle<=0) {hurt(12);e.cycle=spec.turn;}
+  } else {
+    e.wind=visible?ease(clamp((.52-e.cycle)/.52,0,1)):0;
+    if(visible&&e.cycle<=0) {
+      enemyAttack(e,dist);
+      e.cycle=spec.turn-(e.kind==='boss'?(e.phase-1)*.29:0);
+    }
+  }
+  const close=e.kind==='boss'?4.85:e.kind==='skitter'?1.00:spec.range;
+  const scale=STILL?1:e.kind==='moth'?1+Math.sin(game.clock*4+e.id)*.13:1;
+  const advance=chase&&dist>close&&e.wind<.75?spec.speed*scale*(e.hurt>0&&e.kind!=='boss'?.35:1):0;
+  const slip=chase&&dist>close&&e.kind==='moth'?Math.sin(game.clock*2.4+e.id)*.54:0;
+  const ux=e.x+(dx/dist*advance+dz/dist*slip+e.px)*dt, uz=e.z+(dz/dist*advance-dx/dist*slip+e.pz)*dt;
+  e.px*=Math.exp(-dt*16);e.pz*=Math.exp(-dt*16);
+  if(roomFor(ux,e.z,floorAt(e.x,e.z),e.kind==='boss'?.44:.22,.40)) e.x=ux;
+  if(roomFor(e.x,uz,floorAt(e.x,e.z),e.kind==='boss'?.44:.22,.40)) e.z=uz;
+}
+
+function enemyMesh(mesh,e) {
+  if(e.kind==='clinger') {clingerMesh(mesh,e);return;}
+  const head=enemyHeight(e), s=Math.sin(e.heading), c=Math.cos(e.heading);
+  const collapse=e.active?0:(1-clamp(e.dead/.65,0,1))*.93;
+  const p=(u,v,z)=>[e.x+u*c+s*z,head+v*(1-collapse)-collapse*.69,e.z-u*s+c*z];
+  const flash=e.hurt>.025, eye=e.wind>.42?'flame':creatures[e.kind].color;
+  const hot=flash?'bone':e.kind==='boss'?'bossArmor':'guard';
+  if(e.kind==='boss') {
+    jewel(mesh,...p(0,.11,0),.90,1.05,hot,.64,.25);
+    quadTo(mesh,[p(-.64,.78,.51),p(.64,.78,.51),p(.54,-.34,.55),p(-.54,-.34,.55)],'iron','front',.18);
+    jewel(mesh,...p(0,.23,.64),.37+e.wind*.15,.52,'core',game.clock*1.9,.25);
+    jewel(mesh,...p(0,.89,.10),.33,.43,hot,.39,.18);
+    for(const side of [-1,1]) {
+      const shoulder=p(side*.86,.36,.00), fist=p(side*1.00,-.48,.34);
+      jewel(mesh,...shoulder,.42,.53,hot,.60,.17);
+      jewel(mesh,...fist,.31,.34,'guardDark',.42,.04);
+      const height=.22+e.phase*.13;
+      triangleTo(mesh,[p(side*.62,.66,.25),p(side*1.29,1.08+height,.08),p(side*1.14,.33,.01)],'bone',.15);
+      jewel(mesh,...p(side*.155,.93,.36),.095,.065,eye,.18);
+    }
+    return;
+  }
+  if(e.kind==='moth') {
+    jewel(mesh,...p(0,0,0),.34,.40,flash?'bone':'darkCloth',.34,.23);
+    jewel(mesh,...p(0,.17,.21),.233,.22,hot,.65,.22);
+    for(const side of [-1,1]) {
+      const beat=STILL?.19:Math.sin(game.clock*8.1+e.id)*.26;
+      const root=p(side*.12,.13,.02),joint=p(side*.57,.56+beat,.03),tip=p(side*.94,.26+beat,.29),tail=p(side*.65,-.34,.035);
+      triangleTo(mesh,[root,joint,tip],flash?'bone':'rustCloth',.20);
+      triangleTo(mesh,[root,tip,tail],'darkCloth',.19);
+      triangleTo(mesh,[root,joint,tail],hot,.08);
+      jewel(mesh,...p(side*.10,.21,.389),.067,.050,eye,.49);
+    }
+    return;
+  }
+  if(e.kind==='skitter') {
+    jewel(mesh,...p(0,.06,0),.43,.41,hot,.7,.26);
+    jewel(mesh,...p(0,-.02,.35),.267,.19,flash?'bone':'rustCloth',.31,.25);
+    for(const side of [-1,1]) {
+      for(let i=0;i<3;i++) {
+        const z=(i-1)*.36;
+        const bend=STILL?0:Math.sin(game.clock*12+i*1.67+e.id)*.085;
+        triangleTo(mesh,[p(side*.25,.10,z),p(side*.60,-.13,z+bend),p(side*.55,-.47,z-.11+bend)],'guardDark',.07);
+        triangleTo(mesh,[p(side*.37,.09,z),p(side*.59,-.13,z+bend),p(side*.54,-.31,z+.13+bend)],'bone',.10);
+      }
+      jewel(mesh,...p(side*.105,.04,.58),.056,.048,eye);
+    }
+    return;
+  }
+  jewel(mesh,...p(0,.11,0),.52,.68,hot,.57,.22);
+  quadTo(mesh,[p(-.28,.535,.35),p(.28,.535,.35),p(.27,.03,.55),p(-.27,.03,.55)],'guardDark','front',.11);
+  for(const side of [-1,1]) {
+    jewel(mesh,...p(side*.33,-.44,-.04),.23,.38,hot,.50,.12);
+    jewel(mesh,...p(side*.38,.20,-.034),.30,.34,hot,.55,.25);
+    triangleTo(mesh,[p(side*.37,.41,.16),p(side*.70,-.07,.29),p(side*.38,-.25,.38)],'bone',.15);
+    triangleTo(mesh,[p(side*.27,.50,.19),p(side*.37,.85,.11),p(side*.53,.51,.27)],'bone',.18);
+    jewel(mesh,...p(side*.13,.34,.52),.085,.063,eye,.42);
+  }
+}
+
+function pickupMesh(mesh,item,spin) {
+  const {x,z}=item, floor=floorAt(x,z);
+  const y=item.y+(item.gun!==undefined&&!STILL?.055*Math.sin(game.clock*3+x):0);
+  const color=item.gun===2||item.kind==='health'?'aqua':item.kind==='cache'?'frost':'seal';
+  const size=item.gun!==undefined?.66:.49;
+  const inside=size-.10;
+  const rim=(u,v)=>[x+u,floor+.025,z+v];
+  for(const s of [-1,1]) {
+    quadTo(mesh,[rim(-size,s*size),rim(size,s*size),rim(inside,s*inside),rim(-inside,s*inside)],color,'flat');
+    quadTo(mesh,[rim(s*size,-size),rim(s*size,size),rim(s*inside,inside),rim(s*inside,-inside)],color,'flat');
+  }
+  const a=item.gun!==undefined?spin*.72:item.kind==='health'?.34:.72, ca=Math.cos(a), sa=Math.sin(a);
+  const p=(u,v,d)=>[x+u*ca+d*sa,y+v,z-u*sa+d*ca];
+  const box=(u,v,d,U,V,D,mat,light=.16)=>{
+    const a=p(u,v,d), b=p(U,v,d), c=p(U,v,D), f=p(u,v,D);
+    const A=p(u,V,d), B=p(U,V,d), C=p(U,V,D), F=p(u,V,D);
+    for(const face of [[a,b,B,A],[b,c,C,B],[c,f,F,C],[f,a,A,F],[A,B,C,F],[a,f,c,b]]) quadTo(mesh,face,mat,'front',light);
+  };
+  if(item.gun!==undefined) {
+    cuboid(mesh,x-.56,floor,z-.41,x+.56,floor+.30,z+.41,'iron');
+    cuboid(mesh,x-.52,floor+.30,z-.38,x+.52,floor+.34,z+.38,color);
+    if(item.gun===1) {
+      box(-.75,-.06,-.12,-.29,.08,.12,'oak');
+      box(-.29,-.03,-.12,.17,.14,.12,'guard');
+      for(const s of [-1,1]) {
+        box(.13,.025,s*.082-.056,.85,.14,s*.082+.056,'iron',.36);
+        box(.79,.023,s*.082-.062,.87,.146,s*.082+.062,'bone');
+      }
+      box(-.31,-.27,-.10,-.21,-.06,.10,'oak');
+    } else {
+      box(-.66,.015,-.074,-.30,.101,.074,'iron');
+      box(-.30,-.096,-.14,.40,.16,.14,'lens',.35);
+      box(.39,.023,-.05,.73,.10,.05,'iron',.4);
+      box(.69,0,-.079,.79,.13,.079,'guard');
+      box(-.21,-.29,-.083,-.10,-.08,.083,'guard');
+      box(.03,-.40,-.10,.17,-.07,.10,'iron',.19);
+      box(-.073,.163,-.057,.08,.212,.057,'bone');
+    }
+    return;
+  }
+  if(item.kind==='health') {
+    box(-.35,-.30,-.28,.35,.20,.28,'lens');
+    box(-.31,.193,-.23,.31,.258,.23,'chalk');
+    box(-.076,.258,-.17,.076,.275,.17,'aqua');
+    box(-.18,.258,-.073,.18,.275,.073,'aqua');
+    for(const d of [-.291,.268]) {
+      box(-.063,-.173,d,.063,.080,d+.024,'frost');
+      box(-.151,-.106,d,.151,.017,d+.024,'frost');
+    }
+    return;
+  }
+  box(-.36,-.30,-.27,.36,.123,.27,item.kind==='cache'?'verdigris':'oak');
+  box(-.38,-.03,-.282,.38,.13,.282,'iron');
+  box(-.29,.132,-.24,.29,.171,.24,'guardDark');
+  for(let i=-1;i<=1;i++) {
+    box(i*.165-.049,.15,-.15,i*.165+.049,.221,.12,'seal');
+    box(i*.165-.027,.15,.087,i*.165+.027,.205,.171,'bone');
+  }
+}
+
+function drawActors() {
+  const mesh=[];
+  for(const lamp of lampSites) {
+    if(Math.hypot(lamp.x-player.x,lamp.z-player.z)>28) continue;
+    const i=hash(lamp.x,lamp.z), pulse=STILL?.88:.86+Math.sin(game.clock*8+i*11)*.10;
+    jewel(mesh,lamp.x,lamp.y+.076,lamp.z,.105,.249*pulse,lamp.style.outer,i);
+    jewel(mesh,lamp.x-.018,lamp.y+.036,lamp.z-.015,.055,.137,lamp.style.inner,i);
+  }
+  const spin=STILL?.68:game.clock*1.4;
+  for(const item of game.pickups) if(!item.taken&&Math.hypot(item.x-player.x,item.z-player.z)<24) pickupMesh(mesh,item,spin);
+  for(const e of game.enemies) if(e.active||e.dead>0) enemyMesh(mesh,e);
+  for(const b of game.bolts) jewel(mesh,b.x,b.y,b.z,.123*b.mass,.128*b.mass,b.color,spin);
+  if(game.doors[4]>.40) {
+    const [x,z]=exitPoint;
+    jewel(mesh,x,1.87,z+.24,.39,.61,'aqua',spin);
+    quadTo(mesh,[[x-.72,.013,z+.54],[x+.72,.013,z+.54],[x+.72,.06,z+.79],[x-.72,.06,z+.79]],'aqua','flat',.2);
+  }
+  drawMesh(mesh);
+}
+</script>
+<script>
+'use strict';
+
+// The Lintel Crawler spends its time on the ceiling until it commits to a pounce.
+const clingerTell=.73, clingerDive=.56, clingerRise=.92;
+const clingerFloor=.48, clingerCeiling=.54;
+
+function initClinger(e) {
+  Object.assign(e,{surface:'ceiling',age:0,y:tileAt(e.x,e.z).ceiling-clingerCeiling,
+    stride:0,flip:Math.PI,ready:.88,vy:0});
+}
+
+function ceilingClear(x,z,previous) {
+  const reach=.23;
+  for(const [ox,oz] of [[0,0],[reach,0],[-reach,0],[0,reach],[0,-reach]]) {
+    const xx=x+ox,zz=z+oz,tile=tileAt(xx,zz);
+    if(!tile||isClosed(xx,zz)||Math.abs(tile.ceiling-previous)>.84||tile.ceiling-tile.floor<1.70) return false;
+  }
+  return true;
+}
+
+function clingerWalk(e,dx,dz,dt,onCeiling) {
+  const x=e.x,z=e.z,here=tileAt(x,z);
+  const clear=onCeiling?(u,v)=>ceilingClear(u,v,here.ceiling):(u,v)=>roomFor(u,v,here.floor,.27);
+  const u=x+(dx+e.px)*dt,v=z+(dz+e.pz)*dt;
+  if(clear(u,z)) e.x=u;
+  if(clear(e.x,v)) e.z=v;
+  e.px*=Math.exp(-dt*17);e.pz*=Math.exp(-dt*17);
+  const now=tileAt(e.x,e.z);
+  if(onCeiling) e.y=Math.min(now.ceiling-clingerCeiling,lerp(e.y,now.ceiling-clingerCeiling,Math.min(1,dt*14)));
+  else e.y=now.floor+clingerFloor;
+  const footfall=Math.floor(e.stride/4.2);
+  e.stride+=Math.hypot(e.x-x,e.z-z)*10;
+  const nearby=Math.hypot(e.x-player.x,e.z-player.z);
+  if(onCeiling&&Math.floor(e.stride/4.2)>footfall&&nearby<8.4) puff(1740,.051*(1-nearby/10),.078);
+}
+
+function clingerDust(e) {
+  for(let i=0;i<8;i++) {
+    const a=hash(e.id,i+game.clock)*Math.PI*2, speed=.32+hash(i,e.id+34)*.56;
+    game.motes.push({x:e.x,y:e.y+.30,z:e.z,dx:Math.cos(a)*speed,dy:-.18-speed,
+      dz:Math.sin(a)*speed,life:.37+speed*.31,color:'#ae9e9d',size:1});
+  }
+}
+
+function warnClinger(e) {
+  e.surface='tell';e.age=0;
+  e.startX=e.x;e.startZ=e.z;e.startY=e.y;
+  // Lock the landing spot before the warning, so a sidestep beats the pounce.
+  e.landX=e.x;e.landZ=e.z;
+  const takeoff=floorAt(e.x,e.z), dx=player.x-e.x,dz=player.z-e.z;
+  for(let i=1;i<=12;i++) {
+    const x=e.x+dx*i/12,z=e.z+dz*i/12;
+    if(!roomFor(x,z,takeoff,.29,.40)) break;
+    e.landX=x;e.landZ=z;
+  }
+  e.px=e.pz=0;
+  clingerDust(e);
+  puff(1610,.115,.19);puff(1160,.09,.15,.155);ping(221,.016,.17,0,.63);
+}
+
+function updateClinger(e,dt) {
+  e.age+=dt;
+  const dx=player.x-e.x,dz=player.z-e.z,dist=Math.max(.03,Math.hypot(dx,dz));
+  const visible=dist<13&&freeLine(e.x,e.y,e.z,player.x,player.eye-.24,player.z);
+  if(dist>.18&&e.surface!=='drop') e.heading=Math.atan2(dx,dz);
+  if(e.surface==='ceiling') {
+    const ready=visible&&dist<5.65;
+    e.ready=ready?e.ready-dt:Math.max(e.ready,.28);
+    if(ready&&e.ready<=0) {warnClinger(e);return;}
+    const chase=(visible||dist<6.4)&&dist>3.0?2.65*(e.hurt>0?.52:1):0;
+    clingerWalk(e,dx/dist*chase,dz/dist*chase,dt,true);
+    return;
+  }
+  if(e.surface==='tell') {
+    e.wind=ease(clamp(e.age/clingerTell,0,1));
+    if(e.age>=clingerTell) {e.surface='drop';e.age=0;puff(471,.125,.23);}
+    return;
+  }
+  if(e.surface==='drop') {
+    const t=clamp(e.age/clingerDive,0,1);
+    const x=lerp(e.startX,e.landX,ease(t)),z=lerp(e.startZ,e.landZ,ease(t));
+    if(roomFor(x,z,floorAt(e.x,e.z),.27)) {e.x=x;e.z=z;}
+    const tile=tileAt(e.x,e.z), floor=tile.floor+clingerFloor;
+    e.y=clamp(lerp(e.startY,floor,t*t),floor,tile.ceiling-.43);
+    e.flip=Math.PI*(1-ease(t));
+    if(t>=1) {
+      e.surface='floor';e.age=0;e.cycle=.69;e.wind=0;
+      burst(e.x,floor-.31,e.z,'#ad9690',game.clock*87+e.id,17,1.08);
+      puff(156,.19,.28);ping(99,.026,.19,0,.70);
+      if(Math.hypot(player.x-e.x,player.z-e.z)<1.21&&player.y<tile.floor+.81&&
+        freeLine(e.x,e.y,e.z,player.x,player.y+.38,player.z)) hurt(15);
+    }
+    return;
+  }
+  if(e.surface==='floor') {
+    e.cycle=Math.max(0,e.cycle-dt);
+    const near=visible&&dist<1.49&&Math.abs(player.y-floorAt(e.x,e.z))<.69;
+    if(!near) e.cycle=Math.max(e.cycle,.25);
+    e.wind=near?ease(clamp((.42-e.cycle)/.42,0,1)):0;
+    if(near&&e.cycle===0) {hurt(9);e.cycle=1.04;puff(810,.11,.14);}
+    const chase=(visible||dist<3.8)&&dist>1.00&&e.wind<.78?2.32*(e.hurt>0?.47:1):0;
+    clingerWalk(e,dx/dist*chase,dz/dist*chase,dt,false);
+    if(e.age>=3.05&&e.wind<.50) {
+      e.surface='rise';e.age=0;e.wind=0;e.startY=e.y;
+      puff(1680,.074,.25);ping(391,.021,.25,0,1.18);
+    }
+    return;
+  }
+  if(e.surface==='rise') {
+    const t=clamp(e.age/clingerRise,0,1);
+    e.y=lerp(e.startY,tileAt(e.x,e.z).ceiling-clingerCeiling,ease(t));
+    e.flip=Math.PI*ease(t);
+    if(t>=1) {e.surface='ceiling';e.age=0;e.ready=1.48;}
+  }
+}
+
+function dropDeadClinger(e,dt) {
+  e.vy-=20*dt;
+  const floor=floorAt(e.x,e.z)+.18;
+  e.y=Math.max(floor,e.y+e.vy*dt);
+  e.flip*=Math.exp(-dt*11);
+}
+
+function clingerMesh(mesh,e) {
+  const roll=e.flip, sin=Math.sin(roll), cos=Math.cos(roll), s=Math.sin(e.heading), c=Math.cos(e.heading);
+  const fold=e.active?0:1-clamp(e.dead/.65,0,1);
+  const p=(u,v,z)=>{
+    const x=u*cos-v*sin, y=u*sin+v*cos;
+    return [e.x+x*c+s*z,e.y+y*(1-fold*.71),e.z-x*s+c*z];
+  };
+  const shell=e.hurt>.025?'bone':'clingerShell';
+  const ribs=e.hurt>.025?'clingerEye':'clingerRib';
+  const belly=e.wind>.30?'rustCloth':'guardDark';
+  const eye=e.wind>.42?'flame':'clingerEye';
+  jewel(mesh,...p(0,.04,-.26),.39,.31,shell,.78,.25);
+  jewel(mesh,...p(0,-.02,.12),.33,.24,belly,.78,.11);
+  jewel(mesh,...p(0,.01,.38),.27,.18,shell,.78,.24);
+  for(const side of [-1,1]) {
+    for(let i=0;i<3;i++) {
+      const z=(i-1)*.30;
+      const walk=STILL?0:Math.sin(e.stride+(i+side*.5)*Math.PI)*.12;
+      const stretch=lerp(1,.61,fold)*(e.surface==='drop'?1.10:1);
+      const reach=side*stretch*(.72+(i===1?.11:0)), foot=side*stretch*(.94+(i===1?.08:0));
+      quadTo(mesh,[p(side*.20,.09,z-.095),p(reach,.16,z+.10+walk),
+        p(reach,.06,z+.16+walk),p(side*.22,-.035,z+.06)],shell,'front',.11);
+      triangleTo(mesh,[p(reach,.16,z+.10+walk),p(foot,-.46+Math.max(0,walk),z+.15-walk),
+        p(reach,.03,z+.21+walk)],ribs,.14);
+      triangleTo(mesh,[p(side*.08,.243,z-.16),p(side*.30,.05,z-.22),p(side*.11,.205,z+.02)],ribs,.09);
+      triangleTo(mesh,[p(side*.035,-.207,z-.16),p(side*.29,-.123,z-.22),p(side*.12,-.168,z+.03)],ribs,.14);
+    }
+    const pinch=side*(.32+e.wind*.11);
+    triangleTo(mesh,[p(side*.13,-.07,.47),p(pinch,-.12,.63),p(side*.21,-.29,.53)],ribs,.21);
+    jewel(mesh,...p(side*.137,-.03,.572),.050+e.wind*.021,.038,eye,.78,.35);
+  }
+  if(e.surface==='rise'&&e.active) {
+    const top=tileAt(e.x,e.z).ceiling-.03,bottom=e.y;
+    quadTo(mesh,[[e.x-.010,bottom,e.z],[e.x+.010,bottom,e.z],[e.x+.010,top,e.z],[e.x-.010,top,e.z]],'silk','front',.20);
+    quadTo(mesh,[[e.x,bottom,e.z-.010],[e.x,bottom,e.z+.010],[e.x,top,e.z+.010],[e.x,top,e.z-.010]],'silk','side',.20);
+  }
+}
+</script>
+<script>
+'use strict';
+
+const sep=Math.PI*2;
+const player={x:spawn.x,y:0,z:spawn.z,yaw:0,pitch:0,vx:0,vy:0,vz:0,eye:1.55,grounded:true};
+const game={mode:'title',clock:0,elapsed:0,health:100,steps:0,stage:'iron',wave:0,delay:0,doors:gates.map(()=>0),targets:gates.map(()=>0),
+  guns:armory(),selected:0,reload:null,cooldown:0,switching:0,shotTime:-99,shotGun:-1,dryAt:-99,recoil:0,hitTime:-99,
+  damage:0,immune:0,held:false,fired:0,hits:0,killed:0,enemies:[],bolts:[],arrows:[],motes:[],tracers:[],pickups:[],
+  checkpoint:false,checkpointStats:null,notice:'',noticeUntil:0,bloom:0,pattern:0,hitStrength:0};
+const settings={volume:.75,sensitivity:1};
+const keys=new Set();
+const touches={move:null,look:null,enabled:matchMedia('(pointer:coarse)').matches};
+let jumpWanted=false, locked=false;
+const initialPickups=[
+  {p:[1.53,8.47],gun:1}, {p:[18.30,25.56],gun:2},
+  {p:[9.48,24.79],kind:'health'}, {p:[11.45,24.83],kind:'ammo'},
+  {p:[4.68,7.48],kind:'health'}, {p:[11.98,9.23],kind:'ammo'}, {p:[8.93,10.49],kind:'health'},
+  {p:[8.53,13.53],kind:'health'}, {p:[3.76,15.27],kind:'ammo'}, {p:[7.44,20.62],kind:'health'}, {p:[10.75,21.39],kind:'ammo'},
+  {p:[16.98,20.66],kind:'cache'}, {p:[17.65,27.52],kind:'ammo'},
+  {p:[6.39,30.53],kind:'ammo'}, {p:[3.78,34.81],kind:'health'}, {p:[12.48,33.47],kind:'cache'},
+  {p:[7.34,38.16],kind:'health'}, {p:[9.68,38.37],kind:'ammo'},
+  {p:[6.39,41.68],kind:'health'}, {p:[10.75,41.68],kind:'health'}, {p:[12.85,44.34],kind:'ammo'},
+  {p:[3.65,46.64],kind:'health'},
+];
+const byId=id=>document.getElementById(id);
+const hud={root:byId('game-root'),overlay:byId('overlay'),title:byId('panel-title'),copy:byId('panel-copy'),
+  primary:byId('primary'),secondary:byId('secondary'),results:byId('results'),hud:byId('hud'),marker:byId('item-marker'),threats:byId('threats'),
+  chapter:byId('chapter'),objective:byId('objective'),boss:byId('boss-hud'),bossFill:byId('boss-fill'),
+  health:byId('health'),gun:byId('gun-name'),rounds:byId('rounds'),stock:byId('stock'),notice:byId('notice'),touch:byId('touch-hud')};
+const healthSegments=Array.from({length:10},()=>hud.health.appendChild(document.createElement('i')));
+const phaseMarks=Array.from(byId('boss-phase').children);
+const slots=weapons.map((gun,i)=>{
+  const item=document.createElement('span'), image=document.createElement('i');
+  item.textContent=String(i+1);item.title=gun.name;image.className='weapon-icon '+gun.id;
+  item.append(image);
+  byId('loadout').append(item);
+  return item;
+});
+
+let audio, scratch, master;
+function soundContext() {
+  if(audio&&audio.state==='running') return;
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio||!settings.volume) return;
+  try {
+    if(!audio) {
+      audio=new Audio();
+      master=audio.createGain();
+      master.gain.value=settings.volume*.86;
+      master.connect(audio.destination);
+      scratch=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);
+      const data=scratch.getChannelData(0);
+      for(let i=0;i<data.length;i++) data[i]=Math.random()*2-1;
+    }
+    if(audio.state==='suspended') audio.resume().catch(()=>{});
+  } catch { /* Graphics and controls remain usable without Web Audio. */ }
+}
+function puff(hz,volume,life,delay=0) {
+  if(!master||!settings.volume) return;
+  const now=audio.currentTime+delay, source=audio.createBufferSource(), filter=audio.createBiquadFilter(), gain=audio.createGain();
+  source.buffer=scratch;
+  filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=.72;
+  gain.gain.setValueAtTime(volume,now);
+  gain.gain.exponentialRampToValueAtTime(.001,now+life);
+  source.connect(filter).connect(gain).connect(master);
+  source.start(now,.05,life+.02);
+}
+function ping(hz,volume,life,delay=0,slide=1) {
+  if(!master||!settings.volume) return;
+  const now=audio.currentTime+delay, source=audio.createOscillator(), gain=audio.createGain();
+  source.type='triangle';
+  source.frequency.setValueAtTime(hz,now);
+  source.frequency.exponentialRampToValueAtTime(hz*slide,now+life);
+  gain.gain.setValueAtTime(.001,now);
+  gain.gain.exponentialRampToValueAtTime(volume,now+.009);
+  gain.gain.exponentialRampToValueAtTime(.0003,now+life);
+  source.connect(gain).connect(master);
+  source.start(now);source.stop(now+life+.01);
+}
+
+function addNotice(message,seconds=1.75) { game.notice=message;game.noticeUntil=game.clock+seconds; }
+function clearHeld() {
+  keys.clear();
+  game.held=false;
+  touches.move=touches.look=null;
+  jumpWanted=false;
+}
+
+function reset(fromCheckpoint=false) {
+  const clock=game.clock;
+  const stats=fromCheckpoint?game.checkpointStats:null;
+  const owned=game.guns.map(g=>fromCheckpoint&&g.owned);
+  const doors=gates.map(({id})=>Number(fromCheckpoint&&id<3));
+  Object.assign(game,{clock,elapsed:0,health:100,steps:0,stage:fromCheckpoint?'refuge':'iron',wave:0,delay:0,
+    doors,targets:[...doors],guns:armory(),selected:0,bloom:0,pattern:0,hitStrength:0,
+    reload:null,cooldown:0,switching:0,shotTime:-99,shotGun:-1,dryAt:-99,recoil:0,hitTime:-99,damage:0,immune:0,
+    held:false,fired:0,hits:0,killed:0,enemies:[],bolts:[],arrows:[],motes:[],tracers:[],checkpoint:fromCheckpoint,checkpointStats:stats,notice:'',noticeUntil:0,
+    ...stats});
+  game.pickups=initialPickups.map(item=>{
+    const [x,z]=at(...item.p);
+    return { ...item,x,z,y:floorAt(x,z)+(item.gun!==undefined?1.02:.35),taken:Boolean(owned[item.gun]) };
+  });
+  if(fromCheckpoint) {
+    owned.forEach((has,i)=>{
+      if(has) Object.assign(game.guns[i],{owned:true,loaded:weapons[i].capacity,stash:weapons[i].starter});
+    });
+    game.selected=owned.lastIndexOf(true);
+    summon('archive');
+  } else summon('entrance');
+  Object.assign(player,{...(fromCheckpoint?checkpoint:spawn),y:0,yaw:0,pitch:.004,vx:0,vy:0,vz:0,eye:1.55,grounded:true});
+  setLightFog(tileAt(player.x,player.z).theme,1);
+  clearHeld();
+}
+
+function unlock(index) {
+  if(game.targets[index]) return;
+  game.targets[index]=1;
+  puff(179,.19,.53);
+  ping(399,.047,.54,.07);
+}
+
+function isClosed(x,z) {
+  const door=gateAt(x,z);
+  return door&&game.doors[door.id]<.75;
+}
+function solidAt(x,y,z) {
+  const here=tileAt(x,z);
+  return !here||y<here.floor-.015||y>here.ceiling||isClosed(x,z);
+}
+function roomFor(x,z,height,radius,step=.40) {
+  for(const [dx,dz] of [[0,0],[radius,0],[-radius,0],[0,radius],[0,-radius],
+    [radius*.70,radius*.70],[-radius*.70,radius*.70],[radius*.70,-radius*.70],[-radius*.70,-radius*.70]]) {
+    const x1=x+dx,z1=z+dz,t=tileAt(x1,z1);
+    if(!t||t.floor>height+step||t.ceiling<height+1.52||isClosed(x1,z1)) return false;
+  }
+  return true;
+}
+function freeLine(x,y,z,X,Y,Z) {
+  const n=Math.ceil(Math.hypot(X-x,Y-y,Z-z)/.26);
+  for(let k=1;k<n;k++) {const f=k/n;if(solidAt(lerp(x,X,f),lerp(y,Y,f),lerp(z,Z,f))) return false;}
+  return true;
+}
+function canWalk(x,z) {
+  if(!roomFor(x,z,player.y,.245)) return false;
+  return game.enemies.every(e=>{
+    if(!e.active||(e.kind==='moth'||e.kind==='clinger')&&enemyHeight(e)-player.y>2.14) return true;
+    const d=(x-e.x)**2+(z-e.z)**2, r=e.kind==='boss'?1.19:.67;
+    return d>r*r||d>=(player.x-e.x)**2+(player.z-e.z)**2;
+  });
+}
+
+function castImpact(ox,oy,oz,dx,dy,dz,length) {
+  let distance=length, wall=false;
+  const samples=Math.ceil(length/.115);
+  for(let i=1;i<=samples;i++) {
+    const at=length*i/samples;
+    if(solidAt(ox+dx*at,oy+dy*at,oz+dz*at)) {distance=Math.max(0,at-.045);wall=true;break;}
+  }
+  let target=null;
+  for(const e of game.enemies) {
+    if(!e.active) continue;
+    const px=e.x-ox,py=enemyHeight(e)+(e.kind==='sentinel'?.15:0)-oy,pz=e.z-oz;
+    const weight=e.kind==='skitter'?1.58:.84, r=creatures[e.kind].radius;
+    const norm=dx*dx+dy*dy*weight+dz*dz;
+    const axis=px*dx+py*dy*weight+pz*dz;
+    const delta=px*px+py*py*weight+pz*pz-r*r;
+    const root=axis*axis-norm*delta;
+    if(root<0||axis+Math.sqrt(root)<0) continue;
+    const entry=Math.max(0,(axis-Math.sqrt(root))/norm);
+    if(entry>=distance) continue;
+    target=e;
+    distance=entry;wall=false;
+  }
+  return {target,distance,wall,x:ox+dx*distance,y:oy+dy*distance,z:oz+dz*distance};
+}
+
+function tracePulse(yaw,pitch,gun,index) {
+  const ox=player.x, oy=player.eye, oz=player.z;
+  const dx=Math.sin(yaw)*Math.cos(pitch),dz=Math.cos(yaw)*Math.cos(pitch),dy=Math.sin(pitch);
+  const {target,distance,x,y,z}=castImpact(ox,oy,oz,dx,dy,dz,gun.range);
+  const muzzle=.16+(gun.rays>1?currentSupply().loaded%2*.024:0);
+  game.tracers.push({yaw,pitch,end:[x,y,z],start:[ox+Math.sin(player.yaw)*.69+Math.cos(player.yaw)*muzzle,
+    oy+Math.sin(player.pitch)*.69-.095,oz+Math.cos(player.yaw)*.69-Math.sin(player.yaw)*muzzle],color:gun.trace});
+  if(target) {
+    const drop=gun.rays>1?clamp(1-(distance-2.5)*.092,.26,1):gun.automatic?clamp(1-(distance-7)*.057,.49,1):1;
+    const shield=target.kind==='boss'&&target.wind>.55?1.18:1;
+    impactEnemy(target,Math.round(gun.damage*drop*shield),gun.rays>1?2.1+drop*1.65:.65,x,y,z,gun);
+  } else if(index%2===0) burst(x,y,z,gun.trace,game.clock*80+index,gun.rays>1?2:6,.66);
+  return !!target;
+}
+
+function launchPlayerBolt() {
+  const speed=92, dx=Math.sin(player.yaw)*Math.cos(player.pitch), dz=Math.cos(player.yaw)*Math.cos(player.pitch);
+  game.arrows.push({x:player.x,y:player.eye,z:player.z,vx:dx*speed,vy:Math.sin(player.pitch)*speed,vz:dz*speed,
+    rightX:Math.cos(player.yaw),rightZ:-Math.sin(player.yaw),left:weapons[0].range,age:0,stuck:false});
+}
+
+function updateArrows(dt) {
+  const weapon=weapons[0];
+  for(const arrow of game.arrows) {
+    arrow.age+=dt;
+    if(arrow.stuck) continue;
+    const speed=Math.hypot(arrow.vx,arrow.vy,arrow.vz), length=Math.min(arrow.left,speed*dt);
+    const hit=castImpact(arrow.x,arrow.y,arrow.z,arrow.vx/speed,arrow.vy/speed,arrow.vz/speed,length);
+    Object.assign(arrow,{x:hit.x,y:hit.y,z:hit.z,left:arrow.left-hit.distance});
+    arrow.vy-=dt*4.5;
+    if(hit.target) {
+      const damage=weapon.damage*(hit.target.kind==='boss'&&hit.target.wind>.55?1.18:1);
+      impactEnemy(hit.target,Math.round(damage),4.7,arrow.x,arrow.y,arrow.z,weapon);
+      registerHit(weapon);
+      arrow.left=0;
+    } else if(hit.wall) {
+      arrow.stuck=true;arrow.age=0;
+      burst(arrow.x,arrow.y,arrow.z,'#e6bf93',game.clock*70,8,.78);
+      puff(390,.14,.19);ping(183,.039,.15,0,.81);
+    }
+  }
+  game.arrows=game.arrows.filter(a=>a.stuck?a.age<2.4:a.left>.01);
+}
+
+function steer(dt) {
+  const turn=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'));
+  player.yaw=(player.yaw+turn*dt*1.97)%sep;
+  const tilt=Number(keys.has('KeyI'))-Number(keys.has('KeyK'));
+  player.pitch=clamp(player.pitch+tilt*dt*1.36,-.93,.93);
+  let forward=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
+  let strafe=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
+  if(touches.move) {
+    forward-=clamp((touches.move.y-touches.move.startY)/31,-1,1);
+    strafe+=clamp((touches.move.x-touches.move.startX)/31,-1,1);
+  }
+  const f=Math.max(1,Math.hypot(forward,strafe)), speed=(keys.has('ShiftLeft')?6.72:5.82)/f;
+  const gain=1-Math.exp(-dt*15.8*(player.grounded?1:.47));
+  player.vx=lerp(player.vx,(Math.sin(player.yaw)*forward+Math.cos(player.yaw)*strafe)*speed,gain);
+  player.vz=lerp(player.vz,(Math.cos(player.yaw)*forward-Math.sin(player.yaw)*strafe)*speed,gain);
+  const x=player.x+player.vx*dt,z=player.z+player.vz*dt;
+  if(canWalk(x,player.z)) player.x=x;else player.vx=0;
+  if(canWalk(player.x,z)) player.z=z;else player.vz=0;
+  const here=tileAt(player.x,player.z), floor=here.floor;
+  if(jumpWanted&&player.grounded) {player.vy=5.14;player.grounded=false;puff(391,.070,.16);}
+  jumpWanted=false;
+  if(player.y>floor+.006||player.vy>0) {player.vy-=12.8*dt;player.y+=player.vy*dt;player.grounded=false;}
+  if(player.y+1.70>here.ceiling) {player.y=here.ceiling-1.70;player.vy=Math.min(0,player.vy);}
+  if(player.y<=floor) {
+    if(player.vy<-2.58) puff(251,.083,.16);
+    player.y=floor;player.vy=0;player.grounded=true;
+  }
+  const stride=Math.hypot(player.vx,player.vz), old=Math.floor(game.steps);
+  if(stride>.7&&player.grounded) game.steps+=dt*stride*.46;
+  if(Math.floor(game.steps)>old) puff(230,.06,.108);
+  const bob=STILL?0:Math.sin(game.steps*sep)*.050*clamp(stride/3,0,1);
+  player.eye=lerp(player.eye,player.y+1.55+bob,1-Math.exp(-dt*24));
+}
+
+function hurt(amount) {
+  if(game.mode!=='play'||game.immune>0) return;
+  game.immune=.42;
+  game.health=Math.max(0,game.health-amount);
+  game.damage=.71;
+  puff(227,.20,.27);ping(120,.03,.21,0,.65);
+  if(!game.health) setMode('lost');
+}
+
+function collectNearby() {
+  for(const item of game.pickups) {
+    if(item.taken||Math.hypot(player.x-item.x,player.z-item.z)>(item.gun!==undefined?1.12:.98)||Math.abs(player.y+.7-item.y)>1.16) continue;
+    if(item.gun!==undefined) findGun(item.gun);
+    else if(item.kind==='health') {
+      if(game.health>=100) continue;
+      game.health=Math.min(100,game.health+39);
+      addNotice('MEDKIT');
+    } else {
+      for(let i=0;i<weapons.length;i++) if(game.guns[i].owned) {
+        const supply=game.guns[i], gun=weapons[i];
+        supply.stash=Math.min(gun.reserve,supply.stash+[18,12,77][i]*(item.kind==='cache'?2:1));
+      }
+      if(item.kind==='cache') game.health=Math.min(100,game.health+28);
+      addNotice(item.kind==='cache'?'SUPPLY CACHE':'AMMO');
+    }
+    item.taken=true;
+    ping(item.kind==='health'?511:689,.045,.34,0,1.16);
+    burst(item.x,item.y,item.z,'#f6cd8a',game.clock*33,12,.66);
+  }
+}
+
+function progress() {
+  const c=Math.floor(player.x/tileSize), r=player.z/tileSize;
+  const clear=()=>!game.enemies.some(e=>e.active&&!e.optional);
+  if(game.stage==='iron') {
+    if(clear()) unlock(0);
+    if(r>5.16&&game.targets[0]) {
+      game.stage='forge';game.wave=1;summon('forgeFirst');summon('stoke');
+      addNotice('THE FOUNDRY WAKES');
+    }
+  }
+  if(game.stage==='forge') {
+    if(clear()&&game.wave===1) {
+      if(!game.delay) {game.delay=game.clock+.62;addNotice('MOVEMENT ABOVE');}
+      else if(game.clock>=game.delay) {game.wave=2;summon('forgeSecond');}
+    }
+    if(game.wave===2&&clear()) unlock(1);
+    if(r>13.18&&game.targets[1]) {
+      game.stage='sluice';summon('sluice');summon('cistern');
+    }
+  }
+  if(game.stage==='sluice') {
+    if(clear()) unlock(2);
+    if(r>24.18&&game.targets[2]) {
+      game.stage='refuge';game.checkpoint=true;summon('archive');
+      const {elapsed,fired,hits,killed}=game;
+      game.checkpointStats={elapsed,fired,hits,killed};
+      addNotice('CHECKPOINT',2.5);
+    }
+  }
+  if(game.stage==='refuge'&&c===10&&r>27.18) {
+    game.stage='ossuary';summon('ossuary');summon('cloister');
+  }
+  if(game.stage==='ossuary') {
+    if(clear()) unlock(3);
+    if(r>40.27&&game.targets[3]) {
+      game.stage='boss';game.targets[3]=0;
+      summon('boss');
+      addNotice('THE HOLLOW WARDEN',2.1);
+      ping(155,.062,.7);
+    }
+  }
+  if(game.stage==='boss'&&!game.enemies.some(e=>e.active&&e.kind==='boss')) {
+    for(const e of alive().filter(enemy=>!enemy.optional)) {
+      e.active=false;e.dead=.52;
+      burst(e.x,enemyHeight(e),e.z,'#e5b0e1',game.clock*40+e.id,12);
+    }
+    game.bolts=[];
+    game.stage='exit';unlock(4);
+    addNotice('THE EXIT IS OPEN',2.5);
+  }
+  if(game.stage==='exit'&&Math.hypot(player.x-exitPoint[0],player.z-exitPoint[1])<1.02) setMode('won');
+}
+
+function advance(dt) {
+  if(game.mode!=='play'&&game.mode!=='title') return;
+  game.clock+=dt;
+  if(game.mode!=='play') return;
+  game.elapsed+=dt;
+  game.immune=Math.max(0,game.immune-dt);
+  game.damage=Math.max(0,game.damage-dt*2.6);
+  steer(dt);updateGun(dt);
+  setLightFog(tileAt(player.x,player.z).theme,1-Math.exp(-dt*3.7));
+  if(game.held&&currentGun().automatic) fire();
+  collectNearby();progress();
+  for(let i=0;i<game.doors.length;i++) {
+    const diff=game.targets[i]-game.doors[i];
+    game.doors[i]+=clamp(diff,-dt*1.24,dt*1.21);
+  }
+  if(game.mode!=='play') return;
+  updateArrows(dt);
+  for(const e of [...game.enemies]) updateEnemy(e,dt);
+  for(const b of game.bolts) {
+    b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.life-=dt;
+    if(solidAt(b.x,b.y,b.z)) {b.life=0;burst(b.x,b.y,b.z,'#ed9772',game.clock*103,4,.73);}
+    else if(Math.hypot(b.x-player.x,b.z-player.z)<.35+b.mass*.090&&b.y>player.y-.02&&b.y<player.y+1.82) {b.life=0;hurt(b.damage);}
+  }
+  game.bolts=game.bolts.filter(b=>b.life>0);
+  for(const p of game.motes) {
+    p.x+=dt*p.dx;p.y+=dt*p.dy;p.z+=dt*p.dz;p.life-=dt;p.dy-=dt*7.68;
+    if(p.y<floorAt(p.x,p.z)) p.life=0;
+  }
+  game.motes=game.motes.filter(p=>p.life>0);
+}
+
+const chapters={iron:'Iron Passage',forge:'The Foundry',sluice:'The Sluice',refuge:'Lantern Refuge',
+  ossuary:'The Ossuary',boss:'The Bell Vault',exit:'The Bell Vault'};
+function objective() {
+  if(game.stage==='iron') return game.targets[0]?'Enter the Foundry':'Clear the passage';
+  if(game.stage==='forge') return game.targets[1]?'Find the Sluice':game.delay&&game.wave===1&&!alive().some(e=>!e.optional)?'A second wave approaches':`Survive wave ${game.wave}`;
+  if(game.stage==='sluice') return game.targets[2]?'Reach the refuge':'Follow the inlays to the pump hall';
+  if(game.stage==='refuge') return 'Find a way into the Ossuary';
+  if(game.stage==='ossuary') return game.targets[3]?'Enter the Bell Vault':'Clear a path to the bell';
+  if(game.stage==='boss') return 'Silence the Warden';
+  return 'Reach the exit';
+}
+
+let lastHud='';
+function syncHud() {
+  const boss=game.enemies.find(e=>e.kind==='boss'&&e.active);
+  const notice=game.reload?'RELOADING':game.clock<game.noticeUntil?game.notice:'';
+  const supply=currentSupply(), gun=currentGun(), target=objective();
+  const threats=['iron','forge','sluice','ossuary'].includes(game.stage)?alive().filter(e=>!e.optional).length:0;
+  const tile=tileAt(player.x,player.z);
+  const chapter=tile.theme==='archive'?'Records Archive':chapters[game.stage];
+  const signature=JSON.stringify([chapter,target,threats,game.health,game.selected,supply.loaded,supply.stash,supply.cocked,boss?.hp,boss?.phase,notice,
+    game.guns.map(g=>g.owned)]);
+  if(lastHud===signature) return;
+  lastHud=signature;
+  hud.chapter.textContent=chapter;hud.objective.textContent=target;
+  if(hud.threats.childElementCount!==threats) {
+    hud.threats.replaceChildren(...Array.from({length:threats},()=>document.createElement('i')));
+  }
+  hud.health.title=`${game.health}% Health`;
+  hud.health.classList.toggle('danger',game.health<=30);
+  healthSegments.forEach((segment,i)=>segment.style.setProperty('--fill',clamp(game.health-i*10,0,10)*10+'%'));
+  hud.gun.textContent=gun.name;
+  if(hud.rounds.dataset.gun!==gun.id) {
+    hud.rounds.dataset.gun=gun.id;
+    hud.rounds.replaceChildren(...Array.from({length:gun.capacity},()=>document.createElement('i')));
+  }
+  Array.from(hud.rounds.children).forEach((round,i)=>round.classList.toggle('loaded',i<supply.loaded));
+  hud.rounds.title=gun.id==='crossbow'?(supply.loaded?'Bolt Ready':supply.cocked?'Cocked':'Uncocked'):`${supply.loaded} Loaded`;
+  hud.stock.textContent=`+${supply.stash}`;
+  hud.notice.classList.toggle('reload',Boolean(game.reload));
+  hud.notice.textContent=notice;
+  hud.boss.hidden=!boss;
+  hud.bossFill.style.width=(boss?boss.hp/creatures.boss.health*100:0)+'%';
+  phaseMarks.forEach((mark,i)=>mark.classList.toggle('active',i<(boss?.phase||0)));
+  slots.forEach((slot,i)=>{slot.className='slot'+(i===game.selected?' active':'')+(game.guns[i].owned?'':' locked');});
+}
+function setMode(mode) {
+  game.mode=mode;
+  const playing=mode==='play';
+  hud.root.dataset.playing=String(playing);
+  hud.hud.hidden=!playing;
+  hud.touch.hidden=!playing||!touches.enabled;
+  hud.overlay.hidden=playing;
+  if(!playing) {
+    clearHeld();
+    if(document.pointerLockElement===canvas) document.exitPointerLock?.();
+  }
+  if(mode==='title') {
+    hud.title.textContent='The Bell Vault';hud.copy.textContent='Follow the floor inlays to the bell. Search the side passages for weapons and supplies.';
+    hud.primary.textContent='Enter the Vault';hud.secondary.hidden=true;hud.results.hidden=true;
+  } else if(mode==='pause') {
+    hud.title.textContent='Paused';hud.copy.textContent=chapters[game.stage];
+    hud.primary.textContent='Resume';hud.secondary.textContent='Restart Campaign';hud.secondary.hidden=false;hud.results.hidden=true;
+  } else if(mode==='lost') {
+    hud.title.textContent='The Bell Still Rings';hud.copy.textContent=game.checkpoint?'Return to the Lantern Refuge.':'Return to the Iron Passage.';
+    hud.primary.textContent=game.checkpoint?'Retry from Checkpoint':'Try Again';hud.secondary.textContent='Restart Campaign';hud.secondary.hidden=!game.checkpoint;hud.results.hidden=true;
+  } else if(mode==='won') {
+    hud.title.textContent='The Bell Is Silent';hud.copy.textContent='You made it out of the vault.';
+    hud.primary.textContent='Play Again';hud.secondary.hidden=true;hud.results.hidden=false;
+    const time=Math.round(game.elapsed);
+    hud.results.replaceChildren(...[`${Math.floor(time/60)}:${String(time%60).padStart(2,'0')} Clear Time`,`${game.killed} Kills`,`${Math.round(game.hits/Math.max(1,game.fired)*100)}% Accuracy`].map(value=>{
+      const item=document.createElement('span');item.textContent=value;return item;
+    }));
+    ping(294,.064,.68);ping(440,.045,.70,.13);ping(588,.037,.92,.28);
+  }
+  if(!playing&&mode!=='title') hud.primary.focus({preventScroll:true});
+  syncHud();
+}
+
+function requestLock() {
+  if(touches.enabled||document.pointerLockElement===canvas) return;
+  // Browser pointer lock can only be requested from a user-activation event.
+  try { const pending=canvas.requestPointerLock?.();pending?.catch(()=>{}); } catch { /* Mouse movement over the canvas also aims. */ }
+}
+function enter() {
+  const mode=game.mode;
+  if(mode==='title'||mode==='lost'||mode==='won') reset(mode==='lost'&&game.checkpoint);
+  soundContext();setMode('play');canvas.focus({preventScroll:true});requestLock();
+}
+hud.primary.addEventListener('click',enter);
+hud.secondary.addEventListener('click',()=>{reset(false);soundContext();setMode('play');canvas.focus({preventScroll:true});requestLock();});
+byId('volume').addEventListener('input',event=>{
+  settings.volume=Number(event.target.value)/100;
+  if(master) master.gain.setTargetAtTime(settings.volume*.86,audio.currentTime,.02);
+});
+byId('sensitivity').addEventListener('input',event=>{settings.sensitivity=Number(event.target.value)/100;});
+
+function glow(x,y,z,color,size,alpha,stretch=1) {
+  const p=screenPoint(x,y,z);
+  if(!p||p[0]<-20||p[0]>W+20||p[1]<-20||p[1]>H+20) return;
+  const [px,py,d]=p, r=clamp(size*d*focal,2,17), sx=px|0, sy=py|0;
+  if(sx>=0&&sx<W&&sy>=0&&sy<H&&zb[sy*W+sx]>d*1.18+.014) return;
+  ctx.fillStyle=color;
+  for(let j=-Math.ceil(r*stretch);j<=r*stretch;j++) for(let k=-Math.ceil(r);k<=r;k++) {
+    const edge=(j*j/(stretch*stretch)+k*k)/(r*r);
+    if(edge>1||edge>.72&&bayerAt(sx+k,sy+j)>.59) continue;
+    const xx=sx+k, yy=sy+j;
+    if(xx>=0&&xx<W&&yy>=0&&yy<H&&zb[yy*W+xx]>d*1.30+.018) continue;
+    ctx.globalAlpha=(1-edge)*alpha;
+    ctx.fillRect(sx+k,sy+j,1,1);
+  }
+  ctx.globalAlpha=1;
+}
+
+function lampAtmosphere() {
+  for(const lamp of lampSites) {
+    if(Math.hypot(lamp.x-player.x,lamp.z-player.z)>20) continue;
+    const seed=hash(lamp.x,lamp.z), pulse=STILL?.93:.94+Math.sin(game.clock*6.3+seed*9)*.06;
+    glow(lamp.x,lamp.y+.116,lamp.z,lamp.style.halo,.31,.35*pulse,1.19);
+    if(STILL) continue;
+    const age=(game.clock*.48+seed)%1;
+    const point=screenPoint(lamp.x+Math.sin(seed*19+age*4)*age*.16,lamp.y+.24+age*.72,lamp.z+age*.10);
+    if(!point||age>.78||point[0]<0||point[0]>=W||point[1]<0||point[1]>=H) continue;
+    const x=point[0]|0, y=point[1]|0;
+    if(zb[y*W+x]>point[2]+.018) continue;
+    ctx.fillStyle=lamp.style.spark;ctx.globalAlpha=(1-age)*.46;ctx.fillRect(x,y,1,1);
+  }
+  ctx.globalAlpha=1;
+  glow(8.51*tileSize,3.19,7.57*tileSize,'#ffa35e',.76,.45,1.14);
+}
+function screenEffects() {
+  const shotAge=game.clock-game.shotTime;
+  if(shotAge<.125) for(const [index,t] of game.tracers.entries()) {
+    ctx.globalAlpha=(1-shotAge/.125)*(game.tracers.length>1?.74:.89);
+    ctx.fillStyle=t.color;
+    for(let k=1;k<=51;k++) {
+      const f=k/51,p=screenPoint(lerp(t.start[0],t.end[0],f),lerp(t.start[1],t.end[1],f),lerp(t.start[2],t.end[2],f));
+      if(!p||index>0&&(k+index)%4===0) continue;
+      const x=p[0]|0,y=p[1]|0;
+      if(x<0||x>=W||y<0||y>=H||zb[y*W+x]>p[2]+.018) continue;
+      ctx.fillRect(x,y,index===0&&k<19?2:1,1);
+    }
+  }
+  for(const a of game.arrows) {
+    const speed=Math.hypot(a.vx,a.vy,a.vz);
+    const approach=a.stuck?0:clamp(1-a.age/.095,0,1);
+    const shaft=a.stuck?.36:.86;
+    for(let i=0;i<18;i++) {
+      const d=i/17*shaft, offset=approach*.12;
+      const p=screenPoint(a.x-d*a.vx/speed+a.rightX*offset,a.y-d*a.vy/speed-approach*.16,a.z-d*a.vz/speed+a.rightZ*offset);
+      if(!p||p[0]<0||p[0]>=W||p[1]<0||p[1]>=H||zb[(p[1]|0)*W+(p[0]|0)]>p[2]+.021) continue;
+      ctx.globalAlpha=a.stuck?clamp((2.4-a.age)*2,0,1):1;
+      ctx.fillStyle=i<3?'#ffe5be':i>13?'#ca7051':'#a48255';
+      ctx.fillRect(p[0]|0,p[1]|0,i<3?2:1,i>14?2:1);
+    }
+  }
+  for(const dot of game.motes) {
+    const p=screenPoint(dot.x,dot.y,dot.z);
+    if(!p||p[0]<0||p[0]>=W||p[1]<0||p[1]>=H||zb[(p[1]|0)*W+(p[0]|0)]>p[2]+.018) continue;
+    ctx.globalAlpha=clamp(dot.life*3.6,0,1);ctx.fillStyle=dot.color;
+    ctx.fillRect(p[0]|0,p[1]|0,dot.size,1);
+  }
+  ctx.globalAlpha=1;
+}
+function crosshair() {
+  const x=W/2,y=H/2, gun=currentGun();
+  const gap=gun.automatic?Math.round(4+game.bloom*12):gun.rays>1?12:4;
+  ctx.fillStyle='#261c26';
+  for(const side of [-1,1]) {
+    ctx.fillRect(x+side*gap-1,y-1,3,3);
+    if(gun.id!=='crossbow') ctx.fillRect(x-1,y+side*Math.round(gap*.72)-1,3,3);
+  }
+  ctx.fillStyle=gun.automatic?'#d9f0dc':'#f0d6b9';
+  for(const side of [-1,1]) {
+    ctx.fillRect(x+side*gap-1,y,3,1);
+    if(gun.id!=='crossbow') ctx.fillRect(x,y+side*Math.round(gap*.72)-1,1,3);
+  }
+  if(gun.rays===1) ctx.fillRect(x,y,1,1);
+  const hit=game.clock-game.hitTime;
+  if(hit>.13+game.hitStrength*.044) return;
+  const start=Math.round(4+game.hitStrength*2.1);
+  ctx.fillStyle='#fff1d2';
+  for(const a of [-1,1]) for(const b of [-1,1]) for(let k=start;k<start+3;k++) ctx.fillRect(x+k*a,y+k*b,1,1);
+}
+function markPickup() {
+  let closest=null;
+  const zoom=game.mode==='play'?9:0;
+  for(const item of game.pickups) {
+    if(item.taken||Math.hypot(item.x-player.x,item.z-player.z)>zoom) continue;
+    const y=item.y+(item.gun===undefined?.43:.49), p=screenPoint(item.x,y,item.z);
+    if(!p||p[0]<32||p[0]>W-32||p[1]<30||p[1]>H-24) continue;
+    const offset=Math.hypot(p[0]-W/2,(p[1]-H*.55)*.7);
+    if(offset>42||closest&&offset>=closest.offset||!freeLine(player.x,player.eye,player.z,item.x,y,item.z)) continue;
+    closest={item,p,offset};
+  }
+  hud.marker.hidden=!closest;
+  if(!closest) return;
+  const {item,p}=closest;
+  hud.marker.textContent=item.gun!==undefined?weapons[item.gun].name:item.kind==='health'?'Medkit':item.kind==='cache'?'Supply Cache':'Ammo';
+  hud.marker.classList.toggle('cool',item.gun===2||item.kind==='health'||item.kind==='cache');
+  hud.marker.style.left=p[0]/W*100+'%';
+  hud.marker.style.top=p[1]/H*100+'%';
+}
+function render() {
+  const shake=STILL?0:Math.sin(game.clock*110)*Math.max(game.damage*.034,game.recoil*.015);
+  setCamera(player.x,player.eye,player.z,player.yaw+shake*.34,player.pitch+shake*.56);
+  clearView();
+  for(const chunk of vaultChunks.values()) if(Math.hypot(chunk.x-player.x,chunk.z-player.z)<37) drawMesh(chunk.mesh);
+  for(const door of gates) if(game.doors[door.id]<.985) drawMesh(gateMesh(door,game.doors[door.id]));
+  drawActors();
+  gradeLighting();
+  ctx.putImageData(image,0,0);
+  lampAtmosphere();
+  for(const item of game.pickups) if(!item.taken) glow(item.x,item.y,item.z,item.gun===2||item.kind==='health'?'#a4e3c5':'#f3b86e',.49,.34);
+  for(const p of game.bolts) glow(p.x,p.y,p.z,p.color==='aqua'?'#91dfc9':p.color==='core'?'#e6a0e9':'#f6956e',.28*p.mass,.46);
+  if(game.doors[4]>.6) glow(exitPoint[0],1.87,exitPoint[1]+.22,'#a4efba',.76,.46);
+  screenEffects();
+  if(game.damage>.03) {
+    ctx.globalAlpha=game.damage*(STILL?.13:.24);ctx.fillStyle='#b6394e';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+  }
+  drawWeapon();
+  if(game.mode==='play') crosshair();
+  if(touches.enabled&&game.mode==='play') {
+    const a=touches.move?.startX??27,b=touches.move?.startY??149;
+    ctx.strokeStyle='#cda78d99';ctx.strokeRect(a-11,b-11,22,22);
+    ctx.strokeRect(W-30,H-38,18,18);
+    poly([[W-21,H-35],[W-26,H-28],[W-23,H-28],[W-23,H-23],[W-20,H-23],[W-20,H-28],[W-16,H-28]],'#e5c19b');
+  }
+  if(game.mode==='play') {syncHud();markPickup();}
+}
+
+function screenInput(event) {
+  const box=canvas.getBoundingClientRect();
+  return {x:(event.clientX-box.left)*W/box.width,y:(event.clientY-box.top)*H/box.height};
+}
+function aim(dx,dy,speed) {
+  player.yaw=(player.yaw+dx*speed*settings.sensitivity)%sep;
+  player.pitch=clamp(player.pitch-dy*speed*settings.sensitivity,-.93,.93);
+}
+
+document.addEventListener('pointerlockchange',()=>{
+  const now=document.pointerLockElement===canvas;
+  if(locked&&!now&&game.mode==='play') setMode('pause');
+  locked=now;
+});
+document.addEventListener('mousemove',event=>{
+  if(game.mode!=='play'||(!locked&&event.target!==canvas)||event.sourceCapabilities?.firesTouchEvents) return;
+  aim(event.movementX||0,event.movementY||0,.00261);
+});
+canvas.addEventListener('pointerdown',event=>{
+  if(game.mode!=='play') return;
+  if(event.pointerType==='touch') {
+    touches.enabled=true;hud.touch.hidden=false;
+    const {x,y}=screenInput(event);
+    canvas.setPointerCapture(event.pointerId);
+    if(x>W-34&&y>H-42&&y<H-16) jumpWanted=true;
+    else if(x<W*.46&&!touches.move) touches.move={id:event.pointerId,startX:x,startY:y,x,y};
+    else if(!touches.look) touches.look={id:event.pointerId,x,y,travel:0};
+  } else if(event.button===0) {
+    game.held=true;fire();
+  }
+});
+canvas.addEventListener('pointermove',event=>{
+  if(event.pointerType!=='touch'||game.mode!=='play') return;
+  const {x,y}=screenInput(event);
+  if(touches.move?.id===event.pointerId) {touches.move.x=x;touches.move.y=y;}
+  if(touches.look?.id===event.pointerId) {
+    const look=touches.look,dx=x-look.x,dy=y-look.y;
+    look.x=x;look.y=y;look.travel+=Math.hypot(dx,dy);
+    aim(dx,dy,.010);
+  }
+});
+function release(event) {
+  if(event.pointerType==='touch') {
+    if(touches.move?.id===event.pointerId) touches.move=null;
+    if(touches.look?.id===event.pointerId) {
+      if(touches.look.travel<5&&event.type==='pointerup') fire();
+      touches.look=null;
+    }
+  } else if(event.button===0||event.type==='pointercancel') game.held=false;
+}
+addEventListener('pointerup',release);
+addEventListener('pointercancel',release);
+addEventListener('blur',()=>{clearHeld();if(game.mode==='play') setMode('pause');});
+byId('touch-reload').addEventListener('click',tryReload);
+byId('touch-next').addEventListener('click',()=>cycleGun(1));
+byId('touch-menu').addEventListener('click',()=>setMode('pause'));
+canvas.addEventListener('wheel',event=>{if(game.mode==='play'){event.preventDefault();cycleGun(event.deltaY>=0?1:-1);}}, {passive:false});
+
+const movement=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyI','KeyK','ShiftLeft']);
+addEventListener('keydown',event=>{
+  if(event.altKey||event.metaKey||event.ctrlKey) return;
+  const k=event.code;
+  if(k==='Escape'&&game.mode==='play') {event.preventDefault();setMode('pause');return;}
+  if(k==='KeyF'&&!event.repeat) {
+    if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+    else document.documentElement.requestFullscreen?.().catch(()=>{});
+    return;
+  }
+  if(game.mode!=='play') {
+    if(k==='Enter'&&game.mode==='title'&&!event.repeat) {event.preventDefault();enter();}
+    return;
+  }
+  if(movement.has(k)) {event.preventDefault();keys.add(k);}
+  else if(k==='Space'&&!event.repeat) {event.preventDefault();jumpWanted=true;}
+  else if(k==='KeyR'&&!event.repeat) tryReload();
+  else if(k==='Enter'&&!event.repeat) {event.preventDefault();game.held=true;fire();}
+  else if(/^Digit[1-3]$/.test(k)&&!event.repeat) selectGun(Number(k.at(-1))-1);
+});
+addEventListener('keyup',event=>{keys.delete(event.code);if(event.code==='Enter') game.held=false;});
+
+reset();setMode('title');render();
+let last=performance.now(), manual=false;
+function frame(now) {
+  if(!manual) {advance(clamp((now-last)/1000,0,.055));render();}
+  last=now;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.advanceTime=ms=>{
+  manual=true;
+  let remaining=Math.max(0,ms)/1000;
+  while(remaining>0) {const dt=Math.min(remaining,1/60);advance(dt);remaining-=dt;}
+  render();
+};
+window.render_game_to_text=()=>JSON.stringify({mode:game.mode,health:game.health,elapsed:+game.elapsed.toFixed(2),stage:game.stage,wave:game.wave,
+  doors:game.doors.map(m=>Math.round(m*100)),resolution:[W,H],cursor:locked?'locked':game.mode==='play'?'hidden':'visible',
+  current:currentGun().id,reload:game.reload?+game.reload.time.toFixed(3):null,
+  arrows:game.arrows.map(a=>({x:+a.x.toFixed(3),y:+a.y.toFixed(3),z:+a.z.toFixed(3),stuck:a.stuck})),
+  spread:+game.pattern.toFixed(4),aimSpread:game.tracers.map(t=>[+t.yaw.toFixed(4),+t.pitch.toFixed(4)]),
+  guns:game.guns.map((g,i)=>({id:weapons[i].id,...g})),fired:game.fired,hits:game.hits,killed:game.killed,checkpoint:game.checkpoint,
+  player:{x:+player.x.toFixed(3),y:+player.y.toFixed(3),z:+player.z.toFixed(3),eye:+player.eye.toFixed(3),yaw:+player.yaw.toFixed(3),pitch:+player.pitch.toFixed(3)},
+  enemies:alive().map(e=>({id:e.id,kind:e.kind,encounter:e.encounter,optional:e.optional,x:+e.x.toFixed(3),z:+e.z.toFixed(3),y:+enemyHeight(e).toFixed(3),hp:e.hp,phase:e.phase,
+    ...(e.kind==='clinger'?{surface:e.surface}:{})})),
+  pickups:game.pickups.filter(i=>!i.taken).map(i=>({x:i.x,z:i.z,kind:i.kind||weapons[i.gun].id})),exit:exitPoint,
+  axes:'y up; yaw 0 faces positive z.'});
+</script>
+</body>
+</html>
