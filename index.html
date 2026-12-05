@@ -1281,6 +1281,32 @@ burialArea(7,33,13,33,.47,'arena');
 burialArea(8,34,12,34,.47,'arena');
 burialArea(10,35,10,35,.47,'exit2');
 
+const cemeteryEdgeKey=(c,r)=>`${c},${r}`;
+function findGraveyardExterior() {
+  // Plots surrounded by walkable lanes keep their low fences.
+  const width=graveyardTiles[0].length,height=graveyardTiles.length;
+  const queue=[[-1,-1]], outside=new Set([cemeteryEdgeKey(-1,-1)]);
+  for(let i=0;i<queue.length;i++) {
+    const [c,r]=queue[i];
+    for(const [u,v] of [[c-1,r],[c+1,r],[c,r-1],[c,r+1]]) {
+      if(u<-1||v<-1||u>width||v>height||graveyardCell(u,v)) continue;
+      const key=cemeteryEdgeKey(u,v);
+      if(outside.has(key)) continue;
+      outside.add(key);
+      queue.push([u,v]);
+    }
+  }
+  return outside;
+}
+const graveyardExterior=findGraveyardExterior();
+const damagedPerimeter=new Map([
+  ['5,8,W',[[0,1],[.16,.98],[.28,.68],[.37,.63],[.48,.38],[.67,.30],[.72,.44],[.87,.74],[1,1]]],
+  ['18,6,E',[[0,1],[.14,.83],[.24,.56],[.42,.43],[.54,.31],[.68,.33],[.80,.63],[.91,.68],[1,1]]],
+  ['3,15,W',[[0,1],[.19,.98],[.28,.76],[.43,.62],[.58,.42],[.73,.35],[.86,.27],[1,.24]]],
+  ['3,14,W',[[0,.24],[.17,.26],[.40,.29],[.58,.39],[.68,.63],[.84,.7],[.91,.88],[1,1]]],
+  ['17,15,E',[[0,1],[.12,.91],[.31,.64],[.40,.42],[.54,.31],[.69,.35],[.81,.58],[.96,.64],[1,1]]],
+]);
+
 const graveyardGates=[[7,20],[10,25],[10,35]].map(([c,r],id)=>({id,c,r,x:(c+.5)*tileSize,z:r*tileSize+.19}));
 const graveyardPickups=[
   {p:[18.40,7.65],gun:3}, {p:[5.45,8.48],gun:4},
@@ -1415,23 +1441,56 @@ function fenceEdge(mesh,a,b,A,B,y,seed,low) {
   }
 }
 
-function cathedralYardWall(mesh,a,b,A,B,y,seed,approachChurch) {
-  const dx=(A-a)*.16,dz=(B-b)*.16;
-  const point=(along,out,height)=>[lerp(a,A,along)+dz*out,y+height,lerp(b,B,along)-dx*out];
+function boundaryPoint(a,b,A,B,y,along,out,height) {
+  return [lerp(a,A,along)+(B-b)*.16*out,y+height,lerp(b,B,along)-(A-a)*.16*out];
+}
+function masonryBoundary(mesh,a,b,A,B,y,cap,pier) {
   const build=(start,end,inner,outer,low,high,material,light=.15)=>{
-    const p=point(start,inner,low),q=point(end,outer,high);
+    const p=boundaryPoint(a,b,A,B,y,start,inner,low),q=boundaryPoint(a,b,A,B,y,end,outer,high);
     cuboid(mesh,Math.min(p[0],q[0]),p[1],Math.min(p[2],q[2]),Math.max(p[0],q[0]),q[1],Math.max(p[2],q[2]),material,light);
   };
-  const cap=approachChurch?2.63:4.12+.16*hash(seed,4);
   build(-.025,1.025,0,1.58,-.77,cap,'chapelStone');
   build(-.026,1.026,-.06,1.65,-.06,.38,'mortar',.09);
   build(-.026,1.026,-.09,1.69,cap-.33,cap-.15,'tombStone',.24);
   build(-.027,1.027,-.17,1.81,cap-.15,cap+.04,'wornStone',.23);
-  if(seed%3===0||approachChurch) {
+  if(pier) {
     build(-.11,.14,-.15,1.93,-.22,cap+.18,'tombStone',.19);
     build(-.14,.17,-.19,2.0,cap+.12,cap+.32,'wornStone',.25);
   }
 }
+function collapsedBoundary(mesh,a,b,A,B,y,height,profile,seed) {
+  const local=(along,out,h)=>boundaryPoint(a,b,A,B,y,along,out,h);
+  const axis=a===A?'side':'front';
+  for(let i=1;i<profile.length;i++) {
+    const [s,slope]=profile[i-1],[t,tip]=profile[i];
+    const cut=height*lerp(slope,tip,.44);
+    const notch=(hash(seed,i*7)-.5)*.108;
+    const outer=1.35+hash(seed,i)*.36;
+    const front=[local(s,0,-.68),local(t,0,-.68),local(t,0,cut+notch),local(s,0,cut-notch)];
+    const back=[local(s,outer,-.68),local(t,outer,-.68),local(t,outer,cut-.10),local(s,outer,cut+.065)];
+    quadTo(mesh,front,'chapelStone',axis,.16);
+    quadTo(mesh,back,'mortar',axis,.11);
+    quadTo(mesh,[front[3],front[2],back[2],back[3]],i%3?'tombStone':'slate','flat',.23);
+    quadTo(mesh,[front[0],front[3],back[3],back[0]],'mortar',axis,.12);
+    quadTo(mesh,[front[1],back[1],back[2],front[2]],'mortar',axis,.12);
+  }
+  for(let i=0;i<9;i++) {
+    const [x,restY,z]=local(.08+hash(seed,i+12)*.83,-.30+hash(i,seed+1)*2.28,-.036);
+    const radius=.10+hash(seed,i+29)*.25;
+    const angle=hash(i,seed)*Math.PI*2;
+    const piece=Array.from({length:4},(_,j)=>{
+      const t=angle+(j+.5)*Math.PI/2;
+      return [x+Math.cos(t)*radius,restY,z+Math.sin(t)*radius*.7];
+    });
+    const top=piece.map(([u,h,v],j)=>[lerp(x,u,.81)+.052,h+radius*(.44+hash(i,j)*.50),lerp(z,v,.9)]);
+    quadTo(mesh,top,i%4?'tombStone':'wornStone','flat',.25);
+    for(let j=0;j<4;j++) {
+      const k=(j+1)%4;
+      quadTo(mesh,[piece[j],piece[k],top[k],top[j]],'chapelStone','front',.12);
+    }
+  }
+}
+
 
 function cathedralLancet(mesh,x,z,y,width,pier,rise,material,trim) {
   const top=y+pier;
@@ -1610,17 +1669,25 @@ function makeGraveyard() {
     const stones=tile.theme==='arena'||tile.theme==='refuge2'||tile.theme==='exit2';
     const texture=stones?'mossSlate':tile.theme==='garden'?'leafLitter':'pathLoam';
     quadTo(mesh,[[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],texture,'flat',.20+hash(c,r)*.06,.3);
-    const edges=[[c,r-1,x,z,X,z],[c+1,r,X,z,X,Z],[c,r+1,X,Z,x,Z],[c-1,r,x,Z,x,z]];
-    for(const [u,v,a,b,A,B] of edges) {
+    const edges=[[c,r-1,x,z,X,z,'S'],[c+1,r,X,z,X,Z,'E'],[c,r+1,X,Z,x,Z,'N'],[c-1,r,x,Z,x,z,'W']];
+    for(const [u,v,a,b,A,B,direction] of edges) {
       const next=graveyardCell(u,v);
       if(next) surfaceWall(mesh,a,b,A,B,next.floor,y,'chapelStone',.12);
       else if(tile.theme!=='exit2'||v<r) {
         const seed=c*9+r*7+u+v;
         if(tile.theme==='arena'||tile.theme==='exit2'||r===25) {
-          cathedralYardWall(mesh,a,b,A,B,y,seed,r>=33&&v>r);
+          const approachChurch=r>=33&&v>r;
+          masonryBoundary(mesh,a,b,A,B,y,approachChurch?2.63:4.12+.16*hash(seed,4),seed%3===0||approachChurch);
         } else {
           const atFacade=blockingMausoleums.some(({c,r,C,R})=>u+.5>c&&u+.5<C&&v+.5>r&&v+.5<R);
-          fenceEdge(mesh,a,b,A,B,y,seed,atFacade);
+          if(!graveyardExterior.has(cemeteryEdgeKey(u,v))||atFacade) {
+            fenceEdge(mesh,a,b,A,B,y,seed,atFacade);
+            continue;
+          }
+          const profile=damagedPerimeter.get(`${c},${r},${direction}`);
+          const wallHeight=tile.theme==='refuge2'?2.91:tile.theme==='annex'?2.46:2.62;
+          if(profile) collapsedBoundary(mesh,a,b,A,B,y,wallHeight,profile,seed);
+          else masonryBoundary(mesh,a,b,A,B,y,wallHeight,seed%4===0);
         }
       }
     }
@@ -1641,13 +1708,14 @@ function makeGraveyard() {
     headstone(mesh,x,graveyardCell(c|0,r|0)?.floor??-.31,z,(hash(i,r)-.5)*1.16,i);
   };
   closeGraves.forEach(([c,r],i)=>grave(c,r,i));
+  for(const [c,r,i] of [[1.94,14.62,163],[1.47,15.39,54],[19.51,6.43,89],[19.32,15.68,104]]) grave(c,r,i);
   for(let i=0;i<146;i++) {
     const c=1+hash(i,401)*19,r=1+hash(i,402)*38;
     if(graveyardCell(c|0,r|0)) continue;
     grave(c,r,i+37);
     if(i%4===0) groundCover(mesh,c*tileSize,-.31,r*tileSize,i*49);
   }
-  for(const [c,r,h] of [[5.84,4.39,6.9],[11.85,5.01,7.2],[4.76,7.36,5.9],[8.82,7.83,6.7],[15.52,5.33,5.9],
+  for(const [c,r,h] of [[.66,13.95,6.3],[1.42,16.35,5.85],[20.34,6.35,6.6],[20.42,14.87,7.1],[5.84,4.39,6.9],[11.85,5.01,7.2],[4.76,7.36,5.9],[8.82,7.83,6.7],[15.52,5.33,5.9],
     [13.64,8.36,6.7],[10.72,8.62,7.4],[4.71,12.2,6.4],[9.72,13.58,7.3],[12.44,15.36,6.5],
     [7.86,16.34,5.9],[17.87,14.36,6.6],[5.29,18.06,7.35],[14.52,20.17,7.2],[8.45,24.71,6.3],
     [13.15,25.42,7.3],[5.25,27.86,7.9],[15.56,29.13,8.2],[6.9,34.43,6.7],[13.7,35.3,5.9],[3.5,37.1,8.3],[17.2,38.8,6.8]]) {
