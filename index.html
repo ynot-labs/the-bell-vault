@@ -1220,7 +1220,7 @@ function gateMesh(door,amount) {
 'use strict';
 
 // The cemetery paths wind around fenced plots and a ruined chapel.
-const graveyardSpawn={x:10.5*tileSize,z:2.58*tileSize};
+const graveyardSpawn={x:10.5*tileSize,z:2.32*tileSize};
 const graveyardRefuge={x:10.5*tileSize,z:23.26*tileSize};
 const graveyardExit=at(10.5,35.45);
 const graveyardTiles=Array.from({length:37},()=>Array(21).fill(null));
@@ -1230,35 +1230,47 @@ function burialArea(c0,r0,c1,r1,floor,theme) {
     graveyardTiles[r][c]={floor,ceiling:Infinity,theme};
   }
 }
-burialArea(7,2,13,5,0,'landing');
-burialArea(9,6,11,8,0,'bridge');
-burialArea(14,3,16,5,0,'annex');
-burialArea(16,6,17,8,.08,'annex');
-burialArea(14,9,17,10,.08,'annex');
-burialArea(6,9,13,14,.12,'garden');
-burialArea(3,11,5,16,.19,'garden');
-burialArea(4,17,8,18,.26,'garden');
-burialArea(14,13,17,17,.24,'garden');
-burialArea(13,17,16,18,.26,'garden');
-burialArea(7,15,8,16,.21,'garden');
-burialArea(12,15,13,16,.21,'garden');
-burialArea(8,17,13,18,.29,'garden');
-burialArea(10,19,10,21,.37,'bridge');
-burialArea(8,22,12,24,.47,'refuge2');
+// The entrance splits around the charnel house. The armory sits off the east lane.
+burialArea(7,2,13,4,0,'landing');
+burialArea(6,4,8,6,0,'landing');
+burialArea(6,7,7,9,.08,'west');
+burialArea(7,9,9,10,.08,'west');
+burialArea(9,10,9,11,.10,'west');
+burialArea(12,4,14,6,0,'annex');
+burialArea(13,6,16,7,.04,'annex');
+burialArea(16,6,18,8,.08,'annex');
+burialArea(15,8,16,9,.08,'annex');
+burialArea(12,9,16,10,.09,'annex');
+burialArea(12,10,13,11,.10,'annex');
+
+// A yew plot separates two grave lanes. Both reach the same gate.
+burialArea(8,11,14,12,.12,'garden');
+burialArea(5,12,8,14,.13,'west');
+burialArea(5,14,6,17,.19,'west');
+burialArea(3,14,4,15,.19,'west');
+burialArea(6,17,7,18,.24,'west');
+burialArea(13,13,15,16,.21,'annex');
+burialArea(12,16,14,18,.26,'annex');
+burialArea(15,15,17,16,.24,'annex');
+burialArea(6,18,13,19,.29,'garden');
+
+// The path turns behind the crypt before aligning with the chapel yard.
+burialArea(7,20,7,20,.36,'bridge');
+burialArea(7,21,11,21,.40,'bridge');
+burialArea(10,22,12,24,.47,'refuge2');
 burialArea(10,25,10,25,.47,'bridge');
 burialArea(8,26,12,27,.47,'arena');
 burialArea(6,28,14,32,.47,'arena');
 burialArea(7,33,13,33,.47,'arena');
 burialArea(8,34,12,34,.47,'arena');
 burialArea(10,35,10,35,.47,'exit2');
-for(let r=11;r<=12;r++) for(let c=9;c<=10;c++) graveyardTiles[r][c]=null;
 
-const graveyardGates=[[10,20],[10,25],[10,35]].map(([c,r],id)=>({id,c,r,x:(c+.5)*tileSize,z:r*tileSize+.19}));
+const graveyardGates=[[7,20],[10,25],[10,35]].map(([c,r],id)=>({id,c,r,x:(c+.5)*tileSize,z:r*tileSize+.19}));
 const graveyardPickups=[
-  {p:[16.48,4.42],gun:3},
-  {p:[17.17,7.45],kind:'ammo'}, {p:[4.32,13.42],kind:'health'},
-  {p:[15.66,15.68],kind:'ammo'}, {p:[7.39,18.44],kind:'health'},
-  {p:[9,23.54],kind:'health'}, {p:[11.92,23.50],kind:'ammo'},
+  {p:[18.40,7.65],gun:3},
+  {p:[17.43,8.47],kind:'ammo'}, {p:[3.78,15.23],kind:'cache'},
+  {p:[16.45,15.54],kind:'ammo'}, {p:[8.75,18.62],kind:'health'},
+  {p:[11.60,23.68],kind:'health'}, {p:[12.36,23.25],kind:'ammo'},
   {p:[7.35,29.16],kind:'health'}, {p:[13.7,31.92],kind:'health'},
   {p:[7.62,32.40],kind:'ammo'}, {p:[13.5,28.76],kind:'ammo'},
 ];
@@ -1267,6 +1279,7 @@ const graveyardMaterials={
   mossSlate:[[87,101,106],'wetFloor'], chapelStone:[[84,91,109],'stone'], mortar:[[49,56,70],'stone'],
   wornStone:[[129,141,147],'stone'], tombStone:[[99,114,112],'stone'], ironwork:[[55,66,82],'metal'],
   bark:[[57,52,62],'wood'], blackBark:[[30,34,43],'wood'], deadGrass:[[81,88,71],'flat'], darkFern:[[63,82,67],'flat'],
+  yewShadow:[[28,49,45],'earth'], yewLeaf:[[53,80,63],'earth'], yewTip:[[77,98,76],'earth'],
   paleStone:[[137,162,158],'flat'], lapisEdge:[[67,104,119],'trim'],
   tideBronze:[[105,86,71],'metal'], coral:[[126,81,91],'flat'], shellWhite:[[153,165,157],'flat'],
   glassTeal:[[58,113,120],'metal'], shock:[[117,240,249],'flat',.97], shockWhite:[[218,252,254],'flat',1],
@@ -1412,6 +1425,72 @@ function tombVault(mesh,x,y,z,seed) {
   quadTo(mesh,[p,b,[b[0],b[1],z+l+.10],q],'chapelStone','front',.11);
 }
 
+const blockingMausoleums=[
+  {c:9.04,r:5.02,C:11.96,R:7.28,height:3.12,seed:3},
+  {c:14.06,r:8.07,C:14.96,R:8.94,height:2.58,seed:8},
+  {c:19.04,r:8.12,C:20.55,R:9.65,height:2.72,seed:9},
+  {c:9.95,r:14.05,C:11.50,R:16.97,height:2.88,seed:6},
+  {c:7.08,r:22.04,C:9.98,R:24.45,height:3.24,seed:13},
+];
+function mausoleumFront(mesh,{c,r,C,R,height,seed}) {
+  const [x,z]=at(c,r),[X,Z]=at(C,R),y=-.24,Y=height-.24,mid=(x+X)*.5;
+  const width=X-x,door=width>.24*tileSize?Math.min(.70,width*.21):width*.18;
+  cuboid(mesh,x,y,z,X,Y,Z,'chapelStone',.18);
+  cuboid(mesh,x-.07,y,z-.035,X+.07,y+.37,Z+.08,'mortar',.20);
+  cuboid(mesh,x-.10,Y-.33,z-.15,X+.10,Y-.13,Z+.15,'wornStone',.19);
+  cuboid(mesh,x-.03,Y-.13,z-.05,X+.03,Y+.02,Z+.05,'mortar',.15);
+  for(const u of [x+.24,X-.24]) {
+    cuboid(mesh,u-.18,y,z-.12,u+.18,Y-.37,z+.23,'tombStone',.18);
+    cuboid(mesh,u-.23,Y-.78,z-.16,u+.23,Y-.68,z+.21,'wornStone',.22);
+  }
+  const recessTop=Math.min(Y-.83,y+2.61);
+  surfaceWall(mesh,mid-door,z-.019,mid+door,z-.019,y+.24,recessTop,'blackBark',-.22);
+  for(const off of [-.60,-.20,.20,.60]) {
+    const u=mid+door*off;
+    cuboid(mesh,u-.023,y+.34,z-.044,u+.02,recessTop-.08,z-.022,'ironwork',.12);
+  }
+  cuboid(mesh,mid-door*.87,y+1.01,z-.11,mid+door*.89,y+1.15,z-.028,'bark',.23);
+  cuboid(mesh,mid-door-.13,recessTop-.01,z-.13,mid+door+.13,recessTop+.16,z+.10,'tombStone',.24);
+  cuboid(mesh,mid-door-.24,y+.08,z-.35,mid+door+.24,y+.30,z+.08,'wornStone',.24);
+  if(width<3) return;
+  const ridgeY=Y+.76+hash(seed,5)*.30;
+  const frontLeft=[x-.12,Y,z-.12],frontRight=[X+.12,Y,z-.12];
+  const ridge=[mid-.14,ridgeY,z-.12],back=[mid+.04,ridgeY,Z+.11];
+  triangleTo(mesh,[frontLeft,frontRight,ridge],'chapelStone',.21);
+  quadTo(mesh,[frontLeft,ridge,back,[x-.10,Y,Z+.12]],'mortar','side',.18);
+  quadTo(mesh,[ridge,frontRight,[X+.12,Y,Z+.12],back],'chapelStone','side',.08);
+  const relief=[mid-.08,Y+.28,z-.151];
+  jewel(mesh,...relief,.17,.25,'tombStone',.79,.20);
+}
+function yewThicket(mesh,c,r,C,R,seed,height) {
+  const [x,z]=at(c,r),[X,Z]=at(C,R),count=Math.max(3,Math.ceil(Math.hypot(X-x,Z-z)/.70));
+  const layers=[[.48,-.13],[.86,.25],[1.04,.51],[.82,.76],[.39,.94]];
+  for(let i=0;i<count;i++) {
+    const t=(i+.5)/count,key=seed+i*9;
+    const u=lerp(x,X,t)+(hash(key,11)-.5)*.43,v=lerp(z,Z,t)+(hash(key,23)-.5)*.55;
+    const h=height*(.64+hash(key,47)*.41),radius=.59+hash(key,31)*.36;
+    const rings=layers.map(([width,lift],row)=>Array.from({length:7},(_,j)=>{
+      const a=(j+row*.12)*Math.PI*2/7+hash(key,19)*.91;
+      const edge=radius*width*(.82+hash(key+row*3,j)*.34);
+      return [u+Math.cos(a)*edge,h*(lift+(hash(j,key+row)-.5)*.13),v+Math.sin(a)*edge];
+    }));
+    for(let row=1;row<rings.length;row++) for(let j=0;j<7;j++) {
+      const k=(j+1)%7,lower=rings[row-1],upper=rings[row];
+      const material=row<2?'yewShadow':row>2&&hash(key,j)>.64?'yewTip':'yewLeaf';
+      quadTo(mesh,[lower[j],lower[k],upper[k],upper[j]],material,'front',.11+row*.023,.63);
+    }
+    const crown=rings.at(-1);
+    for(let j=0;j<7;j++) {
+      triangleTo(mesh,[crown[j],crown[(j+1)%7],[u+.14,h,v-.09]],j%3?'yewLeaf':'yewTip',.19);
+    }
+    for(let j=0;j<4;j++) {
+      const edge=rings[2][(i+j*2)%7];
+      const tip=[lerp(u,edge[0],1.33),edge[1]+.17+hash(j,key)*.32,lerp(v,edge[2],1.28)];
+      triangleTo(mesh,[edge,[u,h*.73,v],tip],j%2?'yewLeaf':'yewTip',.16);
+    }
+  }
+}
+
 function makeGraveyard() {
   const mesh=[];
   quadTo(mesh,[[-52,-.31,-39],[88,-.31,-39],[88,-.31,134],[-52,-.31,134]],'leafLitter','flat',.19,.13);
@@ -1420,13 +1499,16 @@ function makeGraveyard() {
     if(!tile) continue;
     const [x,z]=at(c,r), X=x+tileSize,Z=z+tileSize,y=tile.floor;
     const stones=tile.theme==='arena'||tile.theme==='refuge2'||tile.theme==='exit2';
-    const texture=stones?'mossSlate':tile.theme==='annex'||tile.theme==='garden'?'leafLitter':'pathLoam';
+    const texture=stones?'mossSlate':tile.theme==='garden'?'leafLitter':'pathLoam';
     quadTo(mesh,[[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],texture,'flat',.20+hash(c,r)*.06,.3);
     const edges=[[c,r-1,x,z,X,z],[c+1,r,X,z,X,Z],[c,r+1,X,Z,x,Z],[c-1,r,x,Z,x,z]];
     for(const [u,v,a,b,A,B] of edges) {
       const next=graveyardCell(u,v);
       if(next) surfaceWall(mesh,a,b,A,B,next.floor,y,'chapelStone',.12);
-      else if(tile.theme!=='exit2'||v<r) fenceEdge(mesh,a,b,A,B,y,c*9+r*7+u+v,tile.theme==='arena');
+      else if(tile.theme!=='exit2'||v<r) {
+        const atFacade=blockingMausoleums.some(({c,r,C,R})=>u+.5>c&&u+.5<C&&v+.5>r&&v+.5<R);
+        fenceEdge(mesh,a,b,A,B,y,c*9+r*7+u+v,tile.theme==='arena'||atFacade);
+      }
     }
     if(!stones&&hash(c*3,r+29)>.62) groundCover(mesh,x+.29,y,z+.41,c*59+r);
     if(texture!=='pathLoam'||hash(c,r+21)<.28) continue;
@@ -1435,10 +1517,11 @@ function makeGraveyard() {
       [x+.48,dy,z+1.04]],'mossSlate','flat',.24,.39);
   }
 
-  const closeGraves=[[8.21,3.38],[8.53,4.19],[12.57,3.51],[12.45,4.33],[7.70,5.02],[13.5,4.83],[14.91,4.49],
-    [7.21,10.04],[11.96,10.44],[4.08,12.33],[15.75,13.68],[8.62,13.45],[11.50,12.95],[7.17,14.29],
-    [5.13,17.57],[7.49,17.18],[16.47,15.89],[9.06,22.61],[11.65,22.56],[8.53,23.16],[12.62,23.04],
-    [7.26,28.57],[13.93,28.40],[6.47,30.66],[14.44,30.48],[7.38,33.29],[13.55,33.29]];
+  const closeGraves=[[7.48,3.70],[8.10,3.56],[12.68,3.90],[13.17,3.53],[6.51,6.83],[8.63,6.26],
+    [12.27,6.44],[15.32,6.47],[17.62,6.91],[16.78,8.52],[6.21,10.05],[8.56,9.69],
+    [8.52,12.56],[14.44,11.33],[6.52,13.11],[12.20,14.22],[5.14,16.30],[4.14,15.78],[15.65,14.69],
+    [13.61,17.41],[8.87,17.91],[9.29,19.63],[11.7,22.55],[12.18,24.36],[7.26,28.57],[13.93,28.40],
+    [6.47,30.66],[14.44,30.48],[7.38,33.29],[13.55,33.29]];
   const grave=(c,r,i)=>{
     const [x,z]=at(c,r);
     headstone(mesh,x,graveyardCell(c|0,r|0)?.floor??-.31,z,(hash(i,r)-.5)*1.16,i);
@@ -1450,23 +1533,32 @@ function makeGraveyard() {
     grave(c,r,i+37);
     if(i%4===0) groundCover(mesh,c*tileSize,-.31,r*tileSize,i*49);
   }
-  for(const [c,r,h] of [[6.73,5.21,5.7],[14.35,7.3,6.3],[6.24,8.44,5.2],[12.57,7.17,5.8],[2.55,12.71,6.6],
-    [10.68,11.9,6.7],[15.13,11.7,5.9],[18.64,16.2,6.9],[3.63,19.86,7.6],[12.81,20.6,6.1],[8.2,21.41,5.4],
+  for(const [c,r,h] of [[5.84,4.39,6.9],[11.85,5.01,7.2],[5.32,7.38,5.9],[8.82,7.83,6.7],[15.52,5.33,5.9],
+    [13.64,8.36,6.7],[10.72,8.62,7.4],[4.71,12.2,6.4],[9.72,13.58,7.3],[12.44,15.36,6.5],
+    [7.86,16.34,5.9],[17.87,14.36,6.6],[5.29,18.06,7.35],[14.52,20.17,7.2],[8.45,24.71,6.3],
     [13.15,25.42,7.3],[5.25,27.86,7.9],[15.56,29.13,8.2],[6.9,34.43,6.7],[13.7,35.3,5.9],[3.5,37.1,8.3],[17.2,38.8,6.8]]) {
     const [x,z]=at(c,r);
     deadTree(mesh,x,graveyardCell(c|0,r|0)?.floor??-.31,z,h,Math.floor((c+r)*123));
   }
-  for(const [c,r,size,base] of [[10.5,6.0,1.89,0],[16.74,5.52,1.06,0],[10.5,20.16,1.08,.37],
+  for(const [c,r,size,base] of [[7.0,7.05,2.05,.08],[19.45,7.62,1.15,-.28],[7.5,20.16,1.08,.36],
     [10.5,25.15,1.10,.47],[10.5,35.10,1.06,.47]]) {
     const [x,z]=at(c,r);
-    graveyardArch(mesh,x,base,z,size,r===6?2.59:1.96);
+    graveyardArch(mesh,x,base,z,size,r===7.05?2.49:1.96);
   }
-  for(const [c,r,i] of [[5.11,5.96,1],[14.95,6.27,2],[17.61,4.38,8],[9.65,11.26,3],[11.42,15.31,4],[6.16,15.71,5],
-    [4.57,19.72,6],[12.52,21.16,7],[5.21,28.21,9],[15.67,30.22,10]]) {
+  for(const [c,r,i] of [[5.60,5.82,1],[8.47,8.22,2],[11.34,9.46,8],[17.70,9.28,3],[7.72,15.77,4],[16.43,17.2,5],
+    [4.87,19.25,6],[12.53,20.77,7],[5.21,28.21,9],[15.67,30.22,10]]) {
     const [x,z]=at(c,r);
-    tombVault(mesh,x,graveyardCell(c|0,r|0)?.floor??-.31,z,i);
+    tombVault(mesh,x,-.31,z,i);
   }
-  for(const [c,r] of [[8.99,22.27],[12.05,22.34]]) {
+  for(const facade of blockingMausoleums) mausoleumFront(mesh,facade);
+  for(const [c,r,C,R,seed,h] of [
+    [5.79,4.54,5.87,6.58,16,1.98],[8.73,7.57,8.67,8.91,24,2.52],[11.89,5.13,11.75,5.52,49,1.72],
+    [11.63,7.95,12.64,8.47,13,2.28],[15.44,7.76,15.01,8.45,27,2.38],[16.98,9.48,17.77,9.87,74,1.79],
+    [9.30,13.30,12.68,13.41,9,2.61],[9.30,14.29,9.42,16.30,50,2.21],[12.67,13.76,12.69,15.61,28,2.34],
+    [7.29,15.53,7.78,16.69,46,2.39],[8.32,17.61,11.68,17.45,20,2.16],[6.88,20.28,6.67,21.67,77,2.17],
+    [9.42,22.18,9.74,23.67,54,2.10],[13.29,22.95,13.78,24.79,43,2.25],
+  ]) yewThicket(mesh,c,r,C,R,seed,h);
+  for(const [c,r] of [[10.13,22.29],[12.56,23.82]]) {
     const [x,z]=at(c,r);
     cuboid(mesh,x-.20,.47,z-.20,x+.20,1.20,z+.20,'mortar',.15);
     cuboid(mesh,x-.24,1.19,z-.24,x+.24,1.31,z+.24,'tombStone',.18);
@@ -2571,13 +2663,15 @@ const graveyardBalance={
 };
 Object.assign(creatures,{kite:graveyardBalance.kite,prism:graveyardBalance.prism,regent:graveyardBalance.regent,sealNode:{radius:.30}});
 Object.assign(encounters,{
-  graveyardLanding:[[12.43,5.22,'kite']],
-  graveyardAnnex:[[16.54,7.13,'prism']],
-  graveyardCourt:[[7.72,10.93,'prism'],[12.89,12.62,'kite'],[4.57,15.52,'kite'],[16.35,16.92,'prism'],[10.72,17.90,'prism']],
+  graveyardLanding:[[10.95,11.72,'kite']],
+  graveyardAnnex:[[17.35,7.25,'prism']],
+  graveyardCourt:[[10.33,12.33,'prism'],[8.16,18.64,'kite'],[10.64,19.37,'prism']],
+  graveyardPlots:[[5.27,15.61,'kite'],[14.95,15.36,'prism']],
   graveyardRegent:[[10.5,31.52,'regent']],
   graveyardGuards:[[7.85,31.64,'kite'],[13.16,31.73,'prism']],
 });
 sideEncounters.add('graveyardAnnex');
+sideEncounters.add('graveyardPlots');
 const graveyardChapters={landing:'The Weeping Grounds',garden:'The Forgotten Graves',refuge2:'The Caretaker’s Crypt',
   regent:'The Hollow Pallbearer',exit2:'The North Gate'};
 const isGraveyardCreature=e=>e.kind==='kite'||e.kind==='prism'||e.kind==='regent';
@@ -2604,11 +2698,12 @@ function progressGraveyard() {
   if(game.stage==='landing'&&r>8.42) {
     game.stage='garden';
     summon('graveyardCourt');
+    summon('graveyardPlots');
     addNotice('THE FORGOTTEN GRAVES',1.85);
   }
   if(game.stage==='garden') {
     if(!alive().some(e=>!e.optional)) unlock(0);
-    if(r>22.15&&game.targets[0]) {
+    if(tileAt(player.x,player.z).theme==='refuge2'&&r>22.15&&game.targets[0]) {
       game.stage='refuge2';
       graveyardCheckpoint();
     }
@@ -2639,7 +2734,7 @@ function graveyardObjective() {
   if(game.stage==='garden') return game.targets[0]?'Find the Caretaker’s Crypt':'Clear the burial paths';
   if(game.stage==='refuge2') return 'Enter the old chapel yard';
   if(game.stage==='regent') return 'Defeat the Pallbearer';
-  return 'Reach the Sun Gate';
+  return 'Reach the North Gate';
 }
 
 function graveyardActorHeight(e,floor) {
@@ -3012,7 +3107,7 @@ function reset(fromCheckpoint=false,level=activeLevel) {
   });
   const origin=graveyard?(fromCheckpoint?graveyardRefuge:graveyardSpawn):(fromCheckpoint?checkpoint:spawn);
   const y=floorAt(origin.x,origin.z);
-  Object.assign(player,{...origin,y,yaw:0,pitch:.004,vx:0,vy:0,vz:0,eye:y+1.55,grounded:true});
+  Object.assign(player,{...origin,y,yaw:graveyard&&!fromCheckpoint?-.19:0,pitch:.004,vx:0,vy:0,vz:0,eye:y+1.55,grounded:true});
   if(fromCheckpoint) {
     restockGraveyard(owned);
     game.selected=Math.max(0,owned.lastIndexOf(true));
