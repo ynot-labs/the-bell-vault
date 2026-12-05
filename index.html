@@ -1234,7 +1234,7 @@ function gateMesh(door,amount) {
 <script>
 'use strict';
 
-// The cemetery paths wind around fenced plots and a ruined chapel.
+// The cemetery paths wind around fenced plots toward a walled cathedral yard.
 const graveyardSpawn={x:10.5*tileSize,z:2.32*tileSize};
 const graveyardRefuge={x:10.5*tileSize,z:23.26*tileSize};
 const graveyardExit=at(10.5,35.45);
@@ -1301,7 +1301,9 @@ const graveyardMaterials={
   tideBronze:[[105,86,71],'metal'], coral:[[126,81,91],'flat'], shellWhite:[[153,165,157],'flat'],
   glassTeal:[[58,113,120],'metal'], shock:[[117,240,249],'flat',.97], shockWhite:[[218,252,254],'flat',1],
   prismPink:[[240,102,161],'flat',.92], prismGold:[[252,170,96],'flat',.88],
-  regentBlack:[[64,53,78],'flat'], regentGold:[[121,111,130],'metal'], cage:[[227,89,159],'flat',.85],
+  regentBlack:[[64,53,78],'flat'], regentGold:[[121,111,130],'metal'],
+  regentPlate:[[110,112,136],'flat'], regentBevel:[[72,73,99],'flat'], regentEdge:[[160,151,163],'flat'],
+  regentMask:[[51,48,67],'flat'], cage:[[227,89,159],'flat',.85],
 };
 for(const [name,[base,kind,emission]] of Object.entries(graveyardMaterials)) generateTexture(name,base,kind,emission);
 
@@ -1410,6 +1412,24 @@ function fenceEdge(mesh,a,b,A,B,y,seed,low) {
     box(p(t-.014,-.19,.36),p(t+.014,.19,h),'ironwork');
     const top=p(t,0,h);
     jewel(mesh,...top,.054,.093,'ironwork',.79,.16);
+  }
+}
+
+function cathedralYardWall(mesh,a,b,A,B,y,seed,approachChurch) {
+  const dx=(A-a)*.16,dz=(B-b)*.16;
+  const point=(along,out,height)=>[lerp(a,A,along)+dz*out,y+height,lerp(b,B,along)-dx*out];
+  const build=(start,end,inner,outer,low,high,material,light=.15)=>{
+    const p=point(start,inner,low),q=point(end,outer,high);
+    cuboid(mesh,Math.min(p[0],q[0]),p[1],Math.min(p[2],q[2]),Math.max(p[0],q[0]),q[1],Math.max(p[2],q[2]),material,light);
+  };
+  const cap=approachChurch?2.63:4.12+.16*hash(seed,4);
+  build(-.025,1.025,0,1.58,-.77,cap,'chapelStone');
+  build(-.026,1.026,-.06,1.65,-.06,.38,'mortar',.09);
+  build(-.026,1.026,-.09,1.69,cap-.33,cap-.15,'tombStone',.24);
+  build(-.027,1.027,-.17,1.81,cap-.15,cap+.04,'wornStone',.23);
+  if(seed%3===0||approachChurch) {
+    build(-.11,.14,-.15,1.93,-.22,cap+.18,'tombStone',.19);
+    build(-.14,.17,-.19,2.0,cap+.12,cap+.32,'wornStone',.25);
   }
 }
 
@@ -1551,17 +1571,17 @@ function mausoleumFront(mesh,{c,r,C,R,height,seed}) {
   const relief=[mid-.08,Y+.28,z-.151];
   jewel(mesh,...relief,.17,.25,'tombStone',.79,.20);
 }
-function yewThicket(mesh,c,r,C,R,seed,height) {
-  const [x,z]=at(c,r),[X,Z]=at(C,R),count=Math.max(3,Math.ceil(Math.hypot(X-x,Z-z)/.70));
+function yewThicket(mesh,c,r,C,R,seed,height,base=0,widthScale=1) {
+  const [x,z]=at(c,r),[X,Z]=at(C,R),count=Math.max(3,Math.ceil(Math.hypot(X-x,Z-z)/(.70*widthScale)));
   const layers=[[.48,-.13],[.86,.25],[1.04,.51],[.82,.76],[.39,.94]];
   for(let i=0;i<count;i++) {
     const t=(i+.5)/count,key=seed+i*9;
     const u=lerp(x,X,t)+(hash(key,11)-.5)*.43,v=lerp(z,Z,t)+(hash(key,23)-.5)*.55;
-    const h=height*(.64+hash(key,47)*.41),radius=.59+hash(key,31)*.36;
+    const h=height*(.64+hash(key,47)*.41),radius=(.59+hash(key,31)*.36)*widthScale;
     const rings=layers.map(([width,lift],row)=>Array.from({length:7},(_,j)=>{
       const a=(j+row*.12)*Math.PI*2/7+hash(key,19)*.91;
       const edge=radius*width*(.82+hash(key+row*3,j)*.34);
-      return [u+Math.cos(a)*edge,h*(lift+(hash(j,key+row)-.5)*.13),v+Math.sin(a)*edge];
+      return [u+Math.cos(a)*edge,base+h*(lift+(hash(j,key+row)-.5)*.13),v+Math.sin(a)*edge];
     }));
     for(let row=1;row<rings.length;row++) for(let j=0;j<7;j++) {
       const k=(j+1)%7,lower=rings[row-1],upper=rings[row];
@@ -1570,12 +1590,12 @@ function yewThicket(mesh,c,r,C,R,seed,height) {
     }
     const crown=rings.at(-1);
     for(let j=0;j<7;j++) {
-      triangleTo(mesh,[crown[j],crown[(j+1)%7],[u+.14,h,v-.09]],j%3?'yewLeaf':'yewTip',.19);
+      triangleTo(mesh,[crown[j],crown[(j+1)%7],[u+.14,base+h,v-.09]],j%3?'yewLeaf':'yewTip',.19);
     }
     for(let j=0;j<4;j++) {
       const edge=rings[2][(i+j*2)%7];
       const tip=[lerp(u,edge[0],1.33),edge[1]+.17+hash(j,key)*.32,lerp(v,edge[2],1.28)];
-      triangleTo(mesh,[edge,[u,h*.73,v],tip],j%2?'yewLeaf':'yewTip',.16);
+      triangleTo(mesh,[edge,[u,base+h*.73,v],tip],j%2?'yewLeaf':'yewTip',.16);
     }
   }
 }
@@ -1595,8 +1615,13 @@ function makeGraveyard() {
       const next=graveyardCell(u,v);
       if(next) surfaceWall(mesh,a,b,A,B,next.floor,y,'chapelStone',.12);
       else if(tile.theme!=='exit2'||v<r) {
-        const atFacade=blockingMausoleums.some(({c,r,C,R})=>u+.5>c&&u+.5<C&&v+.5>r&&v+.5<R);
-        fenceEdge(mesh,a,b,A,B,y,c*9+r*7+u+v,tile.theme==='arena'||atFacade);
+        const seed=c*9+r*7+u+v;
+        if(tile.theme==='arena'||tile.theme==='exit2'||r===25) {
+          cathedralYardWall(mesh,a,b,A,B,y,seed,r>=33&&v>r);
+        } else {
+          const atFacade=blockingMausoleums.some(({c,r,C,R})=>u+.5>c&&u+.5<C&&v+.5>r&&v+.5<R);
+          fenceEdge(mesh,a,b,A,B,y,seed,atFacade);
+        }
       }
     }
     if(!stones&&hash(c*3,r+29)>.62) groundCover(mesh,x+.29,y,z+.41,c*59+r);
@@ -1653,15 +1678,32 @@ function makeGraveyard() {
     cuboid(mesh,x-.24,1.19,z-.24,x+.24,1.31,z+.24,'tombStone',.18);
     jewel(mesh,x,1.41,z,.10,.18,'moonGlass',.6);
   }
+  // Trees sit beyond the masonry and break its silhouette without obstructing the floor.
+  for(const [c,r,C,R,seed,height,base,width] of [
+    [5.23,28.12,5.28,32.75,102,4.9,2.94,1.88],[15.83,28.56,15.66,32.51,49,4.8,2.80,1.85],
+    [6.73,25.47,9.18,25.35,53,4.5,2.75,1.75],[12.02,25.26,14.04,25.40,79,5.35,2.68,1.82],
+    [6.39,33.60,7.23,35.26,23,5.28,2.67,1.96],[13.95,34.82,14.39,33.56,64,4.63,2.99,1.86],
+  ]) yewThicket(mesh,c,r,C,R,seed,height,base,width);
+  const [entryX,entryZ]=at(10.5,25.08);
+  cuboid(mesh,entryX-1.10,3.28,entryZ-.02,entryX+1.10,4.57,entryZ+.74,'chapelStone',.17);
+  cuboid(mesh,entryX-1.11,4.27,entryZ-.06,entryX+1.11,4.47,entryZ+.80,'wornStone',.20);
   graveyardCathedral(mesh);
   return mesh;
 }
 const graveyardChunks=chunkWorld(makeGraveyard());
 
 function graveyardGateMesh(door,amount) {
-  const mesh=[],{x,z,r,c}=door,base=graveyardCell(c,r).floor;
-  const top=base+2.78-ease(amount)*2.78;
+  const mesh=[],{x,z,r,c,id}=door,base=graveyardCell(c,r).floor;
+  const height=id===1?3.25:2.78;
+  const top=base+height-ease(amount)*height;
   if(top<=base+.028) return mesh;
+  if(id===1) {
+    cuboid(mesh,x-1.10,base,z-.065,x+1.10,top,z+.13,'oak',.10);
+    for(const h of [base+.23,top-.34]) if(h>base&&h<top-.075) {
+      cuboid(mesh,x-1.10,h,z-.10,x+1.10,h+.076,z+.17,'ironwork',.18);
+    }
+    return mesh;
+  }
   for(let i=-3;i<=3;i++) {
     const u=x+i*.293;
     cuboid(mesh,u-.053,base,z-.032,u+.053,top,z+.068,'ironwork',.27);
@@ -2939,7 +2981,7 @@ const graveyardBalance={
   kite:{health:90,radius:.70,speed:2.95,dash:8.7,damage:15},
   prism:{health:130,radius:.75,speed:1.85,turn:2.6,damage:12},
   regent:{health:745,radius:1.34,speed:1.55,turn:2.62,damage:13},
-  binding:{tell:1.38,radius:2.42,cageRadius:1.55,duration:4.5,tick:.78,damage:5,heal:14,escapeJumps:3,cooldown:6.8},
+  binding:{first:1.14,tell:.98,radius:2.42,cageRadius:1.55,duration:4.5,tick:.78,damage:5,heal:14,escapeJumps:3,cooldowns:[4.15,3.65,3.20]},
 };
 Object.assign(creatures,{kite:graveyardBalance.kite,prism:graveyardBalance.prism,regent:graveyardBalance.regent,sealNode:{radius:.30}});
 Object.assign(encounters,{
@@ -3088,20 +3130,21 @@ function updateGraveyardEnemy(e,dt) {
   }
   const regent=e.kind==='regent';
   if(regent) {
+    const tune=graveyardBalance.binding;
     const phase=e.hp<=spec.health*.39?3:e.hp<=spec.health*.68?2:1;
     if(phase>e.phase) {
       if(e.phase===1) summon('graveyardGuards');
       if(phase===3) summon('graveyardLastGuard');
       e.phase=phase;
+      e.bindTimer=Math.min(e.bindTimer??tune.first,tune.cooldowns[phase-1]);
       burst(e.x,enemyHeight(e),e.z,'#f69ada',game.clock*209,28,1.15);
     }
     if(game.binding?.boss===e) {e.heading=heading;e.wind=.33;return;}
-    e.bindTimer=(e.bindTimer??2.3)-dt;
+    e.bindTimer=(e.bindTimer??tune.first)-dt;
     if(visible&&e.bindTimer<=0&&!game.binding) {
-      const tune=graveyardBalance.binding;
       game.binding={mode:'warning',x:player.x,z:player.z,y:player.y,left:tune.tell,radius:tune.radius,
         boss:e,nodes:[],jumps:0,tick:tune.tick,jumpDelay:0};
-      e.bindTimer=tune.cooldown;
+      e.bindTimer=tune.cooldowns[e.phase-1];
       e.cycle=Math.max(e.cycle,tune.tell+.69);
       ping(326,.068,.58,0,1.44);ping(412,.053,.67,.32,1.62);
     }
@@ -3223,20 +3266,26 @@ function graveyardEnemyMesh(mesh,e) {
     face(p(side*.10,1.50,.17),p(side*.42,.78,.33),p(side*.32,1.09,.53),'regentBlack');
     face(p(0,1.79,-.04),p(side*.33,1.00,-.06),p(side*.42,.78,.36),'coral');
   }
-  gem(0,1.12,.33,.24,.29,'mortar',e.heading+.54);
+  gem(0,1.12,.33,.24,.29,'regentMask',e.heading+.54);
   gem(-.083,1.21,.51,.038,.054,core,.60);
   gem(.083,1.21,.51,.038,.054,core,.60);
-  const coffin=[[0,.86,.46],[-.44,.51,.64],[-.26,-.74,.55],[0,-1.11,.42],[.26,-.74,.55],[.44,.51,.64]];
-  for(let i=0;i<coffin.length;i++) {
-    const point=coffin[i],next=coffin[(i+1)%coffin.length];
-    face(p(...point),p(...next),p(0,-.12,.66),'chapelStone',.31);
-    face(p(...point),p(...next),p(point[0]*.86,point[1]*.87,point[2]+.024),'regentGold',.36);
+  // The sealed cuirass is a metal shell. The lip and center are separate planes.
+  const rim=[[0,.87,.47],[-.46,.52,.60],[-.28,-.74,.57],[0,-1.10,.46],[.28,-.74,.57],[.46,.52,.60]];
+  const outer=rim.map(([x,y,z])=>p(x,y,z));
+  const inner=rim.map(([x,y,z])=>p(x*.79,y*.89,z+.105));
+  const ridge=p(0,-.09,.795);
+  for(let i=0;i<outer.length;i++) {
+    const j=(i+1)%outer.length;
+    const metal=flash?'paleStone':'regentPlate';
+    face(inner[i],inner[j],ridge,metal,i<3?.33:.43);
+    quadTo(mesh,[outer[i],outer[j],inner[j],inner[i]],i<3?'regentBevel':'regentEdge','front',.30);
   }
-  gem(0,.27,.69,.145,.26,core,e.heading+.72);
+  gem(0,.29,.741,.192,.32,'regentBevel',e.heading+.72);
+  gem(0,.29,.84,.138,.26,core,e.heading+.72);
   for(const side of [-1,1]) {
     for(let i=0;i<4;i++) {
-      const v=.14-i*.17;
-      gem(side*(.39-i*.034),v,.641,.054,.071,'tombStone',i*Math.PI/9);
+      const v=.11-i*.18;
+      gem(side*(.33-i*.026),v,.680,.038,.045,'regentEdge',i*Math.PI/9);
     }
   }
 }
@@ -3248,6 +3297,10 @@ function bindingMesh(mesh) {
     const t=1-b.left/graveyardBalance.binding.tell;
     for(let i=0;i<12;i++) band(mesh,b.x,b.y+.036,b.z,b.radius-.085,.12,i*Math.PI/6,i*Math.PI/6+.37,'prismPink',3);
     band(mesh,b.x,b.y+.041,b.z,Math.max(.21,b.radius*(1-t)),.10,0,sep,'prismGold',24);
+    for(let i=0;i<8;i++) {
+      const angle=i*sep/8+.16,x=b.x+Math.cos(angle)*b.radius,z=b.z+Math.sin(angle)*b.radius;
+      if(tileAt(x,z)) jewel(mesh,x,b.y+.15,z,.062,.18+t*.16,'prismPink',angle,.25);
+    }
     return;
   }
   const radius=b.radius+b.jumpDelay*.16;
