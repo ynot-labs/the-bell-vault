@@ -28,10 +28,10 @@ SOFTWARE.
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>灰钟地窟 · The Bell Vault</title>
 <link rel="canonical" href="https://ynot-labs.github.io/the-bell-vault/">
-<meta name="description" content="An original pixel-art dungeon shooter. Hunt ceiling crawlers, uncover hidden weapons, and silence the Hollow Warden. Play in your browser.">
+<meta name="description" content="A two-level pixel-art shooter. Silence the Hollow Warden, then brave the moonlit graves of the Weeping Grounds.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="灰钟地窟 · The Bell Vault">
-<meta property="og:description" content="An original pixel-art dungeon shooter. Hunt ceiling crawlers, uncover hidden weapons, and silence the Hollow Warden. Play in your browser.">
+<meta property="og:description" content="A two-level pixel-art shooter. Silence the Hollow Warden, then brave the moonlit graves of the Weeping Grounds.">
 <meta property="og:url" content="https://ynot-labs.github.io/the-bell-vault/">
 <meta property="og:site_name" content="The Bell Vault">
 <meta property="og:image" content="https://ynot-labs.github.io/the-bell-vault/assets/the-bell-vault-share-v1.jpg">
@@ -42,7 +42,7 @@ SOFTWARE.
 <meta property="og:image:alt" content="The Bell Vault title beside an upside-down crawler looming over a crossbow in a dim stone dungeon.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="灰钟地窟 · The Bell Vault">
-<meta name="twitter:description" content="An original pixel-art dungeon shooter. Hunt ceiling crawlers, uncover hidden weapons, and silence the Hollow Warden. Play in your browser.">
+<meta name="twitter:description" content="A two-level pixel-art shooter. Silence the Hollow Warden, then brave the moonlit graves of the Weeping Grounds.">
 <meta name="twitter:image" content="https://ynot-labs.github.io/the-bell-vault/assets/the-bell-vault-share-v1.jpg">
 <meta name="twitter:image:alt" content="The Bell Vault title beside an upside-down crawler looming over a crossbow in a dim stone dungeon.">
 <style>
@@ -136,6 +136,18 @@ input { width: 53%; accent-color: #d78057; }
   #primary, #secondary { min-height: 32px; }
   #settings { margin-top: 10px; padding-top: 7px; }
 }
+#binding-hud { position: absolute; left: 50%; bottom: 28%; width: max-content; max-width: 87%; transform: translateX(-50%); padding: 5px 9px; border-block: 1px solid #ff95bd; background: #2c162be8; text-align: center; color: #ffe4ef; }
+.binding-track { height: 3px; margin-top: 5px; background: #663452; }
+.binding-track i { display: block; height: 100%; background: #ffaaca; }
+[data-level="2"] .stage-status { background: #182832dd; border-color: #79ced1; }
+[data-level="2"] #chapter { color: #ffc992; }
+[data-level="2"] .vitals, [data-level="2"] .ammo { background: #172632ed; }
+[data-level="2"] .panel { background: #152c34f7; border-color: #799391; border-top-color: #d7b67f; }
+[data-level="2"] #primary { background: #286070; border-color: #89b7b4; }
+[data-level="2"] #primary:hover { background: #357586; }
+#rounds[data-gun="arc"] i { width: 9px; height: 11px; border-color: #5b7e87; background: #294552; clip-path: polygon(25% 0,75% 0,100% 33%,80% 100%,20% 100%,0 33%); }
+#rounds[data-gun="arc"] i.loaded { background: #a9f6f1; box-shadow: inset 0 -3px #50a7b7; }
+.weapon-icon.arc { clip-path: polygon(0 5%,23% 5%,25% 31%,38% 31%,38% 16%,88% 16%,100% 42%,87% 81%,66% 82%,59% 100%,47% 99%,48% 71%,29% 67%,25% 96%,10% 96%,14% 60%,0 55%,0 41%,25% 41%,23% 25%,0 25%); }
 </style>
 </head>
 <body>
@@ -144,9 +156,10 @@ input { width: 53%; accent-color: #d78057; }
     <canvas id="c" tabindex="0" aria-label="The Bell Vault first-person game. Click to capture the mouse. Press Escape to pause."></canvas>
     <div id="hud" hidden aria-hidden="true">
       <div class="stage-status"><span id="chapter"></span><span id="objective"></span><span id="threats"></span></div>
-      <div id="boss-hud" hidden><span>THE HOLLOW WARDEN</span><div class="boss-track"><i id="boss-fill"></i></div><div id="boss-phase"><i></i><i></i><i></i></div></div>
+      <div id="boss-hud" hidden><span id="boss-name">THE HOLLOW WARDEN</span><div class="boss-track"><i id="boss-fill"></i></div><div id="boss-phase"><i></i><i></i><i></i></div></div>
       <div id="item-marker" hidden></div>
       <div id="notice"></div>
+      <div id="binding-hud" hidden><span id="binding-label"></span><div class="binding-track"><i id="binding-fill"></i></div></div>
       <div class="player-status">
         <div class="vitals"><small>VITALS</small><div class="meter"><span class="med-cross"></span><span id="health"></span></div></div>
         <div id="loadout"></div>
@@ -162,7 +175,7 @@ input { width: 53%; accent-color: #d78057; }
         <button id="primary" type="button">Enter the Vault</button>
         <button id="secondary" type="button" hidden>Restart Campaign</button>
         <details id="settings"><summary>Controls &amp; Settings</summary>
-          <div class="key-grid"><span><kbd>WASD</kbd> Move</span><span><kbd>Mouse</kbd> Look</span><span><kbd>Left Click</kbd> Fire</span><span><kbd>R</kbd> Reload</span><span><kbd>1–3</kbd> Switch Weapon</span><span><kbd>Space</kbd> Jump</span><span><kbd>Esc</kbd> Pause</span><span><kbd>F</kbd> Fullscreen</span></div>
+          <div class="key-grid"><span><kbd>WASD</kbd> Move</span><span><kbd>Mouse</kbd> Look</span><span><kbd>Left Click</kbd> Fire</span><span><kbd>R</kbd> Reload</span><span><kbd>1–4</kbd> Switch Weapon</span><span><kbd>Space</kbd> Jump</span><span><kbd>Esc</kbd> Pause</span><span><kbd>F</kbd> Fullscreen</span></div>
           <label for="sensitivity">Mouse Sensitivity <input id="sensitivity" type="range" min="55" max="170" value="100"></label>
           <label for="volume">Volume <input id="volume" type="range" min="0" max="100" value="75"></label>
         </details>
@@ -547,6 +560,9 @@ function generateTexture(name, base, kind, emission = 0) {
         const patch=noise(x*.077,y*.104);
         if(patch>.61&&bx>2&&by>2) relief+=9+rough*10;
       }
+    } else if (kind === 'earth') {
+      relief += (noise(x*.15,y*.135)-.43)*25+(noise(x*.082,y*.068)-.50)*20;
+      if(n>.956) relief+=12;
     } else if (kind === 'trim') {
       const stripe = (x + y / 5 | 0) & 15;
       relief += stripe < 2 ? 23 : stripe < 4 ? -11 : 0;
@@ -979,11 +995,11 @@ const paletteFor={
   archive:{wall:'oak',floor:'ashFloor',trim:'chalk'},
 };
 
-function tileAt(x,z) { return cell(Math.floor(x/tileSize),Math.floor(z/tileSize)); }
+function tileAt(x,z) { return activeLevel===2?graveyardCell(Math.floor(x/tileSize),Math.floor(z/tileSize)):cell(Math.floor(x/tileSize),Math.floor(z/tileSize)); }
 function floorAt(x,z) { return tileAt(x,z)?.floor ?? 0; }
 function gateAt(x,z) {
   const c=Math.floor(x/tileSize), r=Math.floor(z/tileSize);
-  return gates.find(gate=>gate.c===c&&gate.r===r);
+  return levelGates().find(gate=>gate.c===c&&gate.r===r);
 }
 function texturedVertex(p,axis,brightness,scale) {
   const [x,y,z]=p;
@@ -1175,17 +1191,23 @@ function makeVault() {
   }
   return mesh;
 }
-const vaultChunks=new Map();
+let activeLevel=1;
+const levelGates=()=>activeLevel===2?graveyardGates:gates;
 const chunkSize=tileSize*6;
+function chunkWorld(mesh) {
+  const chunks=new Map();
+  for(const face of mesh) {
+    const col=Math.floor((face[0][0]+face[1][0]+face[2][0])/3/chunkSize);
+    const row=Math.floor((face[0][2]+face[1][2]+face[2][2])/3/chunkSize);
+    const key=col+row*columns;
+    if(!chunks.has(key)) chunks.set(key,{x:(col+.5)*chunkSize,z:(row+.5)*chunkSize,mesh:[]});
+    chunks.get(key).mesh.push(face);
+  }
+  return chunks;
+}
 const vaultMist=roomAir();
 bakedLight=bakeLights([...lampSites.map(lamp=>({...lamp,y:lamp.y+.12})),...featureLights]);
-for(const face of makeVault()) {
-  const col=Math.floor((face[0][0]+face[1][0]+face[2][0])/3/chunkSize);
-  const row=Math.floor((face[0][2]+face[1][2]+face[2][2])/3/chunkSize);
-  const key=col+row*columns;
-  if(!vaultChunks.has(key)) vaultChunks.set(key,{x:(col+.5)*chunkSize,z:(row+.5)*chunkSize,mesh:[]});
-  vaultChunks.get(key).mesh.push(face);
-}
+const vaultChunks=chunkWorld(makeVault());
 function gateMesh(door,amount) {
   const mesh=[], {x,z,id}=door, move=ease(amount)*3.43;
   cuboid(mesh,x-.98,move+.035,z-.074,x+.98,move+3.01,z+.123,id>=2?'bossArmor':'iron',.05);
@@ -1197,10 +1219,344 @@ function gateMesh(door,amount) {
 <script>
 'use strict';
 
+// The cemetery paths wind around fenced plots and a ruined chapel.
+const graveyardSpawn={x:10.5*tileSize,z:2.58*tileSize};
+const graveyardRefuge={x:10.5*tileSize,z:23.26*tileSize};
+const graveyardExit=at(10.5,35.45);
+const graveyardTiles=Array.from({length:37},()=>Array(21).fill(null));
+const graveyardCell=(c,r)=>graveyardTiles[r]?.[c]??null;
+function burialArea(c0,r0,c1,r1,floor,theme) {
+  for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++) {
+    graveyardTiles[r][c]={floor,ceiling:Infinity,theme};
+  }
+}
+burialArea(7,2,13,5,0,'landing');
+burialArea(9,6,11,8,0,'bridge');
+burialArea(14,3,16,5,0,'annex');
+burialArea(16,6,17,8,.08,'annex');
+burialArea(14,9,17,10,.08,'annex');
+burialArea(6,9,13,14,.12,'garden');
+burialArea(3,11,5,16,.19,'garden');
+burialArea(4,17,8,18,.26,'garden');
+burialArea(14,13,17,17,.24,'garden');
+burialArea(13,17,16,18,.26,'garden');
+burialArea(7,15,8,16,.21,'garden');
+burialArea(12,15,13,16,.21,'garden');
+burialArea(8,17,13,18,.29,'garden');
+burialArea(10,19,10,21,.37,'bridge');
+burialArea(8,22,12,24,.47,'refuge2');
+burialArea(10,25,10,25,.47,'bridge');
+burialArea(8,26,12,27,.47,'arena');
+burialArea(6,28,14,32,.47,'arena');
+burialArea(7,33,13,33,.47,'arena');
+burialArea(8,34,12,34,.47,'arena');
+burialArea(10,35,10,35,.47,'exit2');
+for(let r=11;r<=12;r++) for(let c=9;c<=10;c++) graveyardTiles[r][c]=null;
+
+const graveyardGates=[[10,20],[10,25],[10,35]].map(([c,r],id)=>({id,c,r,x:(c+.5)*tileSize,z:r*tileSize+.19}));
+const graveyardPickups=[
+  {p:[16.48,4.42],gun:3},
+  {p:[17.17,7.45],kind:'ammo'}, {p:[4.32,13.42],kind:'health'},
+  {p:[15.66,15.68],kind:'ammo'}, {p:[7.39,18.44],kind:'health'},
+  {p:[9,23.54],kind:'health'}, {p:[11.92,23.50],kind:'ammo'},
+  {p:[7.35,29.16],kind:'health'}, {p:[13.7,31.92],kind:'health'},
+  {p:[7.62,32.40],kind:'ammo'}, {p:[13.5,28.76],kind:'ammo'},
+];
+const graveyardMaterials={
+  pathLoam:[[82,92,90],'earth'], leafLitter:[[53,66,54],'earth'], graveSoil:[[59,57,60],'earth'],
+  mossSlate:[[87,101,106],'wetFloor'], chapelStone:[[84,91,109],'stone'], mortar:[[49,56,70],'stone'],
+  wornStone:[[129,141,147],'stone'], tombStone:[[99,114,112],'stone'], ironwork:[[55,66,82],'metal'],
+  bark:[[57,52,62],'wood'], blackBark:[[30,34,43],'wood'], deadGrass:[[81,88,71],'flat'], darkFern:[[63,82,67],'flat'],
+  paleStone:[[137,162,158],'flat'], lapisEdge:[[67,104,119],'trim'],
+  tideBronze:[[105,86,71],'metal'], coral:[[126,81,91],'flat'], shellWhite:[[153,165,157],'flat'],
+  glassTeal:[[58,113,120],'metal'], shock:[[117,240,249],'flat',.97], shockWhite:[[218,252,254],'flat',1],
+  prismPink:[[240,102,161],'flat',.92], prismGold:[[252,170,96],'flat',.88],
+  regentBlack:[[64,53,78],'flat'], regentGold:[[121,111,130],'metal'], cage:[[227,89,159],'flat',.85],
+};
+for(const [name,[base,kind,emission]] of Object.entries(graveyardMaterials)) generateTexture(name,base,kind,emission);
+
+function band(mesh,x,y,z,r,width,first,last,material,sides=28) {
+  const point=(a,d)=>[x+Math.cos(a)*d,y,z+Math.sin(a)*d];
+  for(let i=0;i<sides;i++) {
+    const a=lerp(first,last,i/sides),b=lerp(first,last,(i+1)/sides);
+    quadTo(mesh,[point(a,r),point(b,r),point(b,r+width),point(a,r+width)],material,'flat',.22);
+  }
+}
+
+function graveyardArch(mesh,x,y,z,r,h) {
+  const spring=y+h, thickness=.28, depth=.27;
+  const point=(a,d,back)=>[x+Math.cos(a)*d,spring+Math.sin(a)*d+Math.pow(Math.sin(a),7)*.37,z+back*depth];
+  for(const side of [-1,1]) {
+    const u=x+side*r;
+    cuboid(mesh,u-.29,y,z-.39,u+.29,spring,z+.39,'chapelStone',.12);
+    cuboid(mesh,u-.37,y+.05,z-.44,u+.37,y+.22,z+.44,'tombStone',.14);
+    cuboid(mesh,u-.34,spring-.17,z-.42,u+.34,spring-.038,z+.42,'tombStone',.19);
+  }
+  for(let i=0;i<13;i++) {
+    if(i===1&&h>2.45) continue;
+    const a=i*Math.PI/13+.007,b=(i+1)*Math.PI/13-.007;
+    const f=[point(a,r-thickness,-1),point(b,r-thickness,-1),point(b,r+thickness,-1),point(a,r+thickness,-1)];
+    const g=[point(a,r-thickness,1),point(b,r-thickness,1),point(b,r+thickness,1),point(a,r+thickness,1)];
+    quadTo(mesh,f,i%3?'chapelStone':'tombStone','front',.22);
+    quadTo(mesh,g,'chapelStone','front',.15);
+    quadTo(mesh,[f[0],f[1],g[1],g[0]],'mortar','side',.16);
+    quadTo(mesh,[f[2],f[3],g[3],g[2]],'tombStone','side',.20);
+  }
+}
+function headstone(mesh,x,y,z,angle,seed) {
+  const c=Math.cos(angle),s=Math.sin(angle),h=.48+hash(seed,7)*.80;
+  const w=.26+hash(seed,8)*.17, lean=(hash(seed,9)-.5)*.47;
+  const p=(u,v,d)=>[x+(u+v*lean)*c+d*s,y+v,z-(u+v*lean)*s+d*c];
+  const prism=(points,thickness,mat)=>{
+    const front=points.map(([u,v])=>p(u,v,-thickness)),back=points.map(([u,v])=>p(u,v,thickness));
+    for(let i=1;i<points.length-1;i++) {
+      triangleTo(mesh,[front[0],front[i],front[i+1]],mat,.21);
+      triangleTo(mesh,[back[0],back[i+1],back[i]],mat,.08);
+    }
+    for(let i=0;i<points.length;i++) {
+      const j=(i+1)%points.length;
+      quadTo(mesh,[front[i],front[j],back[j],back[i]],mat,'side',.11);
+    }
+  };
+  if(seed%4===0) {
+    prism([[-.095,0],[.095,0],[.086,h*1.29],[-.085,h*1.29]],.092,'tombStone');
+    prism([[-w,h*.74],[w,h*.76],[w,h*.93],[-w,h*.91]],.093,'tombStone');
+  } else {
+    prism([[-w,0],[w,0],[w,h*.72],[w*.60,h*.94],[0,h],[-w*.73,h*.88],[-w,h*.68]],.096,seed%3?'tombStone':'wornStone');
+    quadTo(mesh,[p(-w*.65,h*.31,-.097),p(w*.71,h*.31,-.097),p(w*.43,h*.72,-.097),p(-w*.51,h*.68,-.097)],'mortar','front',.22);
+    if(seed%3===1) prism([[-w*1.21,0],[w*1.21,0],[w*1.21,.16],[-w*1.21,.16]],.22,'chapelStone');
+  }
+  const ground=(u,d)=>[x+u*c+d*s,y+.014,z-u*s+d*c];
+  quadTo(mesh,[ground(-w,-.19),ground(w,-.18),ground(w*.82,.79),ground(-w*.68,.93)],'graveSoil','flat',.20,.31);
+}
+
+function deadTree(mesh,x,y,z,height,seed) {
+  const yaw=hash(seed,12)*Math.PI*2,c=Math.cos(yaw),s=Math.sin(yaw);
+  const p=(u,v,d)=>[x+(u*c+d*s)*height*.37,y+v*height,z+(-u*s+d*c)*height*.37];
+  const limb=(from,to,r,R)=>{
+    const [a,Y,b]=from,[A,Z,B]=to;
+    const d=Math.atan2(B-b,A-a)+Math.PI*.5, dx=Math.cos(d),dz=Math.sin(d);
+    const edge=(center,u,v)=>[center[0]+u*dx,center[1]+v,center[2]+u*dz];
+    for(let j=0;j<5;j++) {
+      const t=j*Math.PI*2/5,k=(j+1)*Math.PI*2/5;
+      const segment=[edge(from,r*Math.cos(t),r*Math.sin(t)),edge(from,r*Math.cos(k),r*Math.sin(k)),
+        edge(to,R*Math.cos(k),R*Math.sin(k)),edge(to,R*Math.cos(t),R*Math.sin(t))];
+      quadTo(mesh,segment,j%2?'bark':'blackBark','side',j%2?.23:.09);
+    }
+  };
+  const h=height;
+  const spine=[p(0,0,0),p(.13,.35,.03),p(-.07,.61,.07),p(-.31,.83,.03),p(-.20,1,.26)];
+  for(let i=0;i<spine.length-1;i++) limb(spine[i],spine[i+1],h*.071*(1-i/4),h*.059*(1-i/4));
+  for(const side of [-1,1]) {
+    const center=spine[side<0?2:1];
+    const first=p(side*.62,.77+(side<0?.10:0),-.09),last=p(side*.99,.86,.17*side);
+    limb(center,first,h*.039,h*.020);limb(first,last,h*.020,.009);
+    limb(first,p(side*.74,1.01,-.29),h*.016,.007);
+    limb(last,p(side*1.11,.94,-.03),.034,.005);
+    limb(spine[3],p(side*.49,.98,.42*side),h*.019,.008);
+  }
+}
+function groundCover(mesh,x,y,z,seed) {
+  for(let i=0;i<4;i++) {
+    const u=x+(hash(i,seed)-.5)*.39,v=z+(hash(seed,i)-.5)*.39;
+    const h=.13+hash(i+9,seed)*.24;
+    triangleTo(mesh,[[u-.042,y+.011,v],[u+.038,y+.011,v+.072],[u-.15,y+h,v+.025]],i%2?'deadGrass':'darkFern',.17);
+  }
+}
+function fenceEdge(mesh,a,b,A,B,y,seed,low) {
+  const dx=(A-a)*.061,dz=(B-b)*.061;
+  const p=(t,w,h)=>[lerp(a,A,t)-dz*w,y+h,lerp(b,B,t)+dx*w];
+  const box=(a,b,mat)=>{
+    cuboid(mesh,Math.min(a[0],b[0]),a[1],Math.min(a[2],b[2]),Math.max(a[0],b[0]),b[1],Math.max(a[2],b[2]),mat,.14);
+  };
+  box(p(.0,-.57,-.28),p(.995,.57,.27),'chapelStone');
+  box(p(.013,-.90,.26),p(.989,.90,.37),'tombStone');
+  if(low) return;
+  if(seed%3===0) box(p(.01,-1.09,.28),p(.174,1.09,.97),'chapelStone');
+  if(seed%7===1) return;
+  box(p(.01,-.17,.65),p(.987,.17,.69),'ironwork');
+  for(let i=0;i<6;i++) {
+    const t=.05+i*.17,h=.97+hash(i,seed)*.23;
+    box(p(t-.014,-.19,.36),p(t+.014,.19,h),'ironwork');
+    const top=p(t,0,h);
+    jewel(mesh,...top,.054,.093,'ironwork',.79,.16);
+  }
+}
+
+function ruinedChapel(mesh) {
+  const [x,z]=at(10.5,36.06),y=.31;
+  graveyardArch(mesh,x,y,z,1.37,2.75);
+  for(const side of [-1,1]) {
+    const u=x+side*3.45;
+    cuboid(mesh,u-.68,y,z-.15,u+.68,y+3.5,z+3.78,'chapelStone',.12);
+    cuboid(mesh,u-.79,y+3.25,z-.26,u+.79,y+3.52,z+3.95,'tombStone',.18);
+    cuboid(mesh,u-.28,y,z-.67,u+.28,y+3.41,z-.13,'mortar',.12);
+    const inner=x+side*1.64,outer=x+side*4.15;
+    triangleTo(mesh,[[inner,y+2.93,z-.02],[outer,y+2.93,z-.02],[x+side*.51,y+6.12,z-.02]],'mortar',.09);
+    quadTo(mesh,[[outer,y+3.39,z+.11],[x,y+6.37,z+.27],[x+side*.44,y+6.14,z+2.22],
+      [outer,y+3.39,z+3.71]],'ironwork','front',.08,.58);
+  }
+  const zc=z+.24;
+  cuboid(mesh,x-.27,y+6.22,zc-.10,x+.27,y+7.46,zc+.12,'mortar',.15);
+  cuboid(mesh,x-.59,y+6.88,zc-.10,x+.59,y+7.06,zc+.12,'mortar',.15);
+}
+
+function tombVault(mesh,x,y,z,seed) {
+  const w=.78+hash(seed,4)*.42,h=1.48+hash(seed,5)*.55,l=1.36;
+  cuboid(mesh,x-w-.16,y,z-.14,x+w+.16,y+.24,z+l+.14,'mortar',.10);
+  cuboid(mesh,x-w,y+.24,z,x+w,y+h,z+l,'chapelStone',.17);
+  cuboid(mesh,x-w*.36,y+.26,z-.019,x+w*.36,y+h*.78,z+.031,'blackBark',.01);
+  const a=[x-w-.12,y+h,z-.13],b=[x+w+.12,y+h,z-.13],p=[x,y+h+.66,z-.13],q=[x,y+h+.61,z+l+.10];
+  triangleTo(mesh,[a,b,p],'tombStone',.16);
+  quadTo(mesh,[a,p,q,[a[0],a[1],z+l+.10]],'mortar','front',.14);
+  quadTo(mesh,[p,b,[b[0],b[1],z+l+.10],q],'chapelStone','front',.11);
+}
+
+function makeGraveyard() {
+  const mesh=[];
+  quadTo(mesh,[[-52,-.31,-39],[88,-.31,-39],[88,-.31,134],[-52,-.31,134]],'leafLitter','flat',.19,.13);
+  for(let r=0;r<graveyardTiles.length;r++) for(let c=0;c<21;c++) {
+    const tile=graveyardCell(c,r);
+    if(!tile) continue;
+    const [x,z]=at(c,r), X=x+tileSize,Z=z+tileSize,y=tile.floor;
+    const stones=tile.theme==='arena'||tile.theme==='refuge2'||tile.theme==='exit2';
+    const texture=stones?'mossSlate':tile.theme==='annex'||tile.theme==='garden'?'leafLitter':'pathLoam';
+    quadTo(mesh,[[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],texture,'flat',.20+hash(c,r)*.06,.3);
+    const edges=[[c,r-1,x,z,X,z],[c+1,r,X,z,X,Z],[c,r+1,X,Z,x,Z],[c-1,r,x,Z,x,z]];
+    for(const [u,v,a,b,A,B] of edges) {
+      const next=graveyardCell(u,v);
+      if(next) surfaceWall(mesh,a,b,A,B,next.floor,y,'chapelStone',.12);
+      else if(tile.theme!=='exit2'||v<r) fenceEdge(mesh,a,b,A,B,y,c*9+r*7+u+v,tile.theme==='arena');
+    }
+    if(!stones&&hash(c*3,r+29)>.62) groundCover(mesh,x+.29,y,z+.41,c*59+r);
+    if(texture!=='pathLoam'||hash(c,r+21)<.28) continue;
+    const dy=y+.014,pad=hash(c,r+6)*.32;
+    quadTo(mesh,[[x+.30+pad,dy,z+.36],[X-.42,dy,z+.28+pad],[X-.66-pad,dy,z+.91+pad],
+      [x+.48,dy,z+1.04]],'mossSlate','flat',.24,.39);
+  }
+
+  const closeGraves=[[8.21,3.38],[8.53,4.19],[12.57,3.51],[12.45,4.33],[7.70,5.02],[13.5,4.83],[14.91,4.49],
+    [7.21,10.04],[11.96,10.44],[4.08,12.33],[15.75,13.68],[8.62,13.45],[11.50,12.95],[7.17,14.29],
+    [5.13,17.57],[7.49,17.18],[16.47,15.89],[9.06,22.61],[11.65,22.56],[8.53,23.16],[12.62,23.04],
+    [7.26,28.57],[13.93,28.40],[6.47,30.66],[14.44,30.48],[7.38,33.29],[13.55,33.29]];
+  const grave=(c,r,i)=>{
+    const [x,z]=at(c,r);
+    headstone(mesh,x,graveyardCell(c|0,r|0)?.floor??-.31,z,(hash(i,r)-.5)*1.16,i);
+  };
+  closeGraves.forEach(([c,r],i)=>grave(c,r,i));
+  for(let i=0;i<146;i++) {
+    const c=1+hash(i,401)*19,r=1+hash(i,402)*38;
+    if(graveyardCell(c|0,r|0)) continue;
+    grave(c,r,i+37);
+    if(i%4===0) groundCover(mesh,c*tileSize,-.31,r*tileSize,i*49);
+  }
+  for(const [c,r,h] of [[6.73,5.21,5.7],[14.35,7.3,6.3],[6.24,8.44,5.2],[12.57,7.17,5.8],[2.55,12.71,6.6],
+    [10.68,11.9,6.7],[15.13,11.7,5.9],[18.64,16.2,6.9],[3.63,19.86,7.6],[12.81,20.6,6.1],[8.2,21.41,5.4],
+    [13.15,25.42,7.3],[5.25,27.86,7.9],[15.56,29.13,8.2],[6.9,34.43,6.7],[13.7,35.3,5.9],[3.5,37.1,8.3],[17.2,38.8,6.8]]) {
+    const [x,z]=at(c,r);
+    deadTree(mesh,x,graveyardCell(c|0,r|0)?.floor??-.31,z,h,Math.floor((c+r)*123));
+  }
+  for(const [c,r,size,base] of [[10.5,6.0,1.89,0],[16.74,5.52,1.06,0],[10.5,20.16,1.08,.37],
+    [10.5,25.15,1.10,.47],[10.5,35.10,1.06,.47]]) {
+    const [x,z]=at(c,r);
+    graveyardArch(mesh,x,base,z,size,r===6?2.59:1.96);
+  }
+  for(const [c,r,i] of [[5.11,5.96,1],[14.95,6.27,2],[17.61,4.38,8],[9.65,11.26,3],[11.42,15.31,4],[6.16,15.71,5],
+    [4.57,19.72,6],[12.52,21.16,7],[5.21,28.21,9],[15.67,30.22,10]]) {
+    const [x,z]=at(c,r);
+    tombVault(mesh,x,graveyardCell(c|0,r|0)?.floor??-.31,z,i);
+  }
+  for(const [c,r] of [[8.99,22.27],[12.05,22.34]]) {
+    const [x,z]=at(c,r);
+    cuboid(mesh,x-.20,.47,z-.20,x+.20,1.20,z+.20,'mortar',.15);
+    cuboid(mesh,x-.24,1.19,z-.24,x+.24,1.31,z+.24,'tombStone',.18);
+    jewel(mesh,x,1.41,z,.10,.18,'moonGlass',.6);
+  }
+  ruinedChapel(mesh);
+  return mesh;
+}
+const graveyardChunks=chunkWorld(makeGraveyard());
+
+function graveyardGateMesh(door,amount) {
+  const mesh=[],{x,z,r,c}=door,base=graveyardCell(c,r).floor;
+  const top=base+2.78-ease(amount)*2.78;
+  if(top<=base+.028) return mesh;
+  for(let i=-3;i<=3;i++) {
+    const u=x+i*.293;
+    cuboid(mesh,u-.053,base,z-.032,u+.053,top,z+.068,'ironwork',.27);
+    jewel(mesh,u,top,z+.015,.081,.14,'ironwork',.76,.17);
+  }
+  cuboid(mesh,x-.99,top-.30,z-.078,x+.99,top-.21,z+.098,'tombStone',.15);
+  if(top>base+.64) jewel(mesh,x,top-.46,z-.10,.11,.17,'moonGlass',.78,.21);
+  return mesh;
+}
+
+const horizonWidth=1024,horizonHeight=176;
+const graveyardHorizon=new Uint32Array(horizonWidth*horizonHeight);
+for(let x=0;x<horizonWidth;x++) {
+  const u=x/horizonWidth;
+  const moonX=.459,moonY=63;
+  const skyline=4+noise(u*41,49)*14+noise(u*96,24)*7;
+  const tree=hash(Math.floor(u*334),222)>.72?hash(Math.floor(u*334),221)*5:0;
+  for(let y=0;y<horizonHeight;y++) {
+    const dx=(u-moonX)*590,dist=Math.hypot(dx,y-moonY);
+    const cloud=noise(u*28+y*.061,y*.22)*.68+noise(u*79,y*.178)*.32;
+    const t=clamp((y-11)/93,0,1), halo=Math.max(0,1-dist/49)**2;
+    let color;
+    if(y<101-skyline*.64-tree) {
+      color=[lerp(10,49,t),lerp(15,66,t),lerp(29,83,t)];
+      if(cloud>.52&&y>30) color=color.map((v,i)=>lerp(v,[72,84,104][i],Math.min(.29,(cloud-.52)*1.8)));
+      color=color.map((v,i)=>lerp(v,[123,155,175][i],halo*.32));
+      if(dist<6.4) color=cloud>.58?[129,156,174]:[180,199,209];
+      if(y<78&&hash(x,y)>.9992) color=[101,122,145];
+    } else if(y<102) color=y<98?[29,43,57]:[35,49,63];
+    else color=[35,48,56];
+    graveyardHorizon[y*horizonWidth+x]=rgb(...color);
+  }
+}
+
+function graveyardBackdrop() {
+  zb.fill(0);
+  for(let y=0;y<H;y++) {
+    const height=(H*.5-y-.5)/focal;
+    const rise=camera.sp+height*camera.cp,forward=camera.cp-height*camera.sp;
+    for(let x=0;x<W;x++) {
+      const side=(x+.5-W*.5)/focal;
+      const yaw=Math.atan2(camera.sy*forward+camera.cy*side,camera.cy*forward-camera.sy*side);
+      const pitch=Math.atan2(rise,Math.hypot(forward,side));
+      const u=((yaw/(Math.PI*2)+.5)*horizonWidth|0)&(horizonWidth-1);
+      const v=clamp(101-pitch*91|0,0,horizonHeight-1);
+      pix[y*W+x]=graveyardHorizon[v*horizonWidth+u];
+    }
+  }
+}
+function gradeGraveyard() {
+  for(let y=0;y<H;y++) {
+    const rise=camera.sp+(H*.5-y-.5)/focal*camera.cp;
+    for(let x=0;x<W;x++) {
+      const i=y*W+x,depth=zb[i];
+      if(!depth) continue;
+      const d=1/depth,e=worldEmission[i],worldY=camera.y+d*rise;
+      const low=clamp((1.12-worldY)*.9,0,1);
+      const drift=.76+.24*Math.sin(camera.z*.33+x*.058+game.clock*.31);
+      const distance=clamp((d-5.2)*.018,0,.73);
+      const fog=Math.min(.88,distance+low*clamp((d-2.5)*.023,0,.35)*drift)*(1-e*.84);
+      const fill=lerp(.88+low*.1-.10*clamp((worldY-1.4)*.32,0,1),1,e);
+      const color=pix[i];
+      pix[i]=rgb(lerp((color&255)*fill,44+low*8,fog),lerp((color>>>8&255)*fill,62+low*7,fog),
+        lerp((color>>>16&255)*fill,77+low*10,fog));
+    }
+  }
+}
+</script>
+<script>
+'use strict';
+
 const weapons = [
   { id:'crossbow', name:'Cinder Crossbow', capacity:1, reserve:44, starter:32, cooldown:.24, range:32, damage:85, rays:1, spread:0, recoil:.60, recovery:4.1, reload:1.10, seat:.88, color:'#f6cc94', trace:'#f9d4a3' },
   { id:'shatter', name:'Splinter Double Barrel', capacity:2, reserve:32, starter:16, cooldown:.77, range:13, damage:17, rays:9, spread:.135, recoil:1.65, recovery:3.6, reload:1.28, seat:.49, color:'#ffab68', trace:'#ffe0ac', flash:.14 },
   { id:'tide', name:'Nighttide SMG', capacity:22, reserve:198, starter:132, cooldown:.096, range:20, damage:16, rays:1, spread:.024, recoil:.57, recovery:6.2, reload:1.16, seat:.78, automatic:true, color:'#a8eee2', trace:'#c2fff1', flash:.059 },
+  { id:'arc', name:'Gravewire Projector', capacity:4, reserve:34, starter:17, cooldown:.49, range:23, damage:91, rays:1, spread:0, recoil:.76, recovery:4.6, reload:1.41, seat:1.04, color:'#a5f7ff', trace:'#d2feff', flash:.16 },
 ];
 const armory=()=>weapons.map((weapon,i)=>({owned:i===0,loaded:i===0?weapon.capacity:0,stash:i===0?weapon.starter:0,
   ...(i===0?{cocked:true}:{})}));
@@ -1264,6 +1620,7 @@ function updateGun(dt) {
     supply.cocked=true;puff(1140,.20,.12);ping(358,.031,.20,0,1.11);
   }
   if(gun.id==='shatter'&&crossed(.25)) {puff(510,.12,.17);ping(1120,.028,.23,0,.62);}
+  if(gun.id==='arc'&&crossed(.40)) {puff(970,.12,.18);ping(254,.04,.24,0,.67);}
   if(gun.automatic&&crossed(.26)) puff(295,.12,.16);
   if(gun.automatic&&load.empty&&crossed(1.02)) {puff(850,.18,.12);ping(283,.044,.13,0,.72);}
   if(load.remaining&&load.time>=load.next) {
@@ -1277,6 +1634,7 @@ function updateGun(dt) {
   }
   if(load.time>=load.total) {
     game.reload=null;
+    if(gun.id==='arc') {puff(630,.14,.14);ping(811,.04,.28,0,1.34);}
     if(gun.id==='shatter') {puff(617,.24,.14);ping(203,.066,.19,0,.58);}
   }
 }
@@ -1286,6 +1644,45 @@ function registerHit(gun) {
   ping(gun.automatic?990:gun.id==='shatter'?530:660,.026,.12,0,.78);
 }
 
+function fireArc(gun) {
+  const {x,yaw,z,eye,pitch}=player;
+  const dx=Math.sin(yaw)*Math.cos(pitch),dz=Math.cos(yaw)*Math.cos(pitch),dy=Math.sin(pitch);
+  const hit=castImpact(x,eye,z,dx,dy,dz,gun.range);
+  const muzzle=[x+dx*.68+Math.cos(yaw)*.17,eye+dy*.68-.09,z+dz*.68-Math.sin(yaw)*.17];
+  const time=game.clock;
+  const connect=(start,end,tint)=>{
+    game.arcs.push({points:arcPath(start,end,game.fired+game.arcs.length),color:tint,until:time+.28});
+  };
+  connect(muzzle,[hit.x,hit.y,hit.z],gun.trace);
+  puff(358,.24,.22);ping(161,.083,.24,0,2.83);puff(2310,.10,.19,.02);
+  game.pattern=0;game.arcLinks=0;
+  if(!hit.target) {
+    if(hit.wall) burst(hit.x,hit.y,hit.z,gun.color,time*73,12,.89);
+    return;
+  }
+  impactTarget(hit.target,gun.damage,1.2,hit.x,hit.y,hit.z,gun);
+  registerHit(gun);
+  // The projected beam needs a direct hit. A charged enemy can reach two more in sight.
+  if(hit.target.kind==='sealNode') return;
+  const struck=new Set([hit.target]);
+  let source=hit.target;
+  for(const damage of [51,33]) {
+    const from=[source.x,enemyHeight(source),source.z];
+    let next=null,nearest=6.2;
+    for(const enemy of alive()) {
+      if(struck.has(enemy)) continue;
+      const distance=Math.hypot(enemy.x-from[0],enemy.z-from[2]);
+      if(distance>=nearest||!freeLine(...from,enemy.x,enemyHeight(enemy),enemy.z)) continue;
+      nearest=distance;next=enemy;
+    }
+    if(!next) break;
+    const to=[next.x,enemyHeight(next),next.z];
+    connect(from,to,'#8bf7ef');
+    impactEnemy(next,damage,.84,...to,gun);
+    ping(425+game.arcLinks*190,.037,.20,.03*(game.arcLinks+1),1.13);
+    struck.add(next);source=next;game.arcLinks++;
+  }
+}
 function fire() {
   if(game.mode!=='play'||game.cooldown>0||game.switching>.04) return;
   const gun=currentGun(), supply=currentSupply();
@@ -1301,7 +1698,8 @@ function fire() {
   game.shotTime=game.clock;
   game.shotGun=game.selected;
   game.recoil=gun.recoil;
-  game.tracers=[];
+  game.tracers=[];game.arcLinks=0;
+  if(gun.id==='arc') {fireArc(gun);return;}
   if(gun.id==='crossbow') {
     supply.cocked=false;
     puff(970,.15,.11);ping(292,.086,.22,0,.52);puff(310,.11,.15,.03);
@@ -1626,6 +2024,33 @@ function tideView(mesh,load,age) {
   } else supportHand(mesh,hand,elbow,-.17);
 }
 
+function arcView(mesh,load,supply,age) {
+  vgLoft(mesh,[[-.42,-.10,.10,-.12,.043,.032],[-.16,-.11,.11,-.10,.073,.033],
+    [.28,-.119,.119,-.10,.089,.035],[.48,-.106,.106,-.068,.068,.025]],'glassTeal');
+  vgBox(mesh,-.061,-.23,-.22,.071,-.105,-.075,'gunHide',.018);
+  vgBox(mesh,-.107,-.124,.039,.107,-.064,.38,'gunIron',.016);
+  const release=load?stepPose(load.time,.16,.47):0;
+  const seat=load?stepPose(load.time,.68,1.04):0;
+  const opening=release*(1-seat);
+  const drawer=.118*opening;
+  vgBox(mesh,-.091,.070+drawer,.025,.091,.111+drawer,.315,'gunBronze',.014);
+  for(let i=0;i<4;i++) {
+    const z=.062+i*.058;
+    vgRod(mesh,[-.087,.116+drawer,z],[.087,.116+drawer,z],.021,.021,i<supply.loaded?'shock':'gunIron',6);
+  }
+  vgBox(mesh,-.036,.066,.325,.036,.132,.392,'gunIron',.011);
+  vgBox(mesh,-.011,.123,.389,.011,.151,.411,'shock',.004);
+  for(const side of [-1,1]) {
+    const swing=age<.16?.024*Math.cos(age*56)*(1-age/.16):0;
+    const x=side*(.150+swing);
+    vgBox(mesh,x-.038,-.063,.38,x+.038,.063,.68,'shellWhite',.017);
+    vgBox(mesh,x-.045,-.077,.60,x+.045,.077,.76,'regentGold',.016);
+    vgRod(mesh,[x,0,.755],[side*.086,0,.806],.065,.039,age<.12?'shockWhite':'shock',6);
+    vgBox(mesh,x-.033,.067,.513,x+.033,.080,.675,'glassTeal',.006);
+    vgBox(mesh,x-.019,.079,.532,x+.019,.086,.634,'shock',.005);
+    if(age<.16) vgRod(mesh,[x,0,.784],[side*.021,.015,.953],.045*(1-age/.16),.003,'shockWhite',4);
+  }
+}
 function colorFace(a,b,c,material,light) {
   const u=b.map((v,i)=>v-a[i]),v=c.map((w,i)=>w-a[i]);
   const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
@@ -1660,13 +2085,14 @@ function drawWeapon() {
   const roll=(bow?-.047:-.075)+r*(shotgun?.29:bow?.20:.44)+walk*.014;
   if(bow) crossbowView(mesh,load,supply,age);
   else if(shotgun) scatterView(mesh,load,supply);
+  else if(gun.id==='arc') arcView(mesh,load,supply,age);
   else tideView(mesh,load,age);
-  if(!bow&&!load&&age<gun.flash) {
+  if(!bow&&gun.id!=='arc'&&!load&&age<gun.flash) {
     const muzzle=shotgun?[chambers[supply.loaded%2===1?0:1],hinge[1]+.069,hinge[2]+.825]:[0,.030,.734];
     flashMesh(mesh,muzzle,(shotgun?1.40:.76)*(1-age/(gun.flash*1.32)));
   }
   weaponSurface.color.fill(0);weaponSurface.depth.fill(0);
-  const lit=clamp(.88+pointLight(player.x,player.eye,player.z)*.39+Math.max(0,.10-age)*2.1,.92,1.23);
+  const lit=activeLevel===2?clamp(.96+Math.max(0,.13-age)*1.7,.96,1.15):clamp(.88+pointLight(player.x,player.eye,player.z)*.39+Math.max(0,.10-age)*2.1,.92,1.23);
   const transform=p=>rotatePart(p,pitch,yaw,roll).map((v,i)=>v+pose[i]);
   for(const [a,b,c,material] of mesh) colorFace(transform(a),transform(b),transform(c),material,lit);
   for(let y=H*.46|0;y<H-1;y++) for(let x=1;x<W-1;x++) {
@@ -1717,6 +2143,7 @@ const alive=()=>game.enemies.filter(e=>e.active);
 function enemyHeight(e) {
   if(e.kind==='clinger') return e.y;
   const floor=floorAt(e.x,e.z);
+  if(isGraveyardCreature(e)) return graveyardActorHeight(e,floor);
   if(e.kind==='boss') return floor+1.57+(STILL?0:Math.sin(game.clock*2.7)*.10);
   if(e.kind==='moth') return floor+1.48+(STILL?0:Math.sin(game.clock*4.5+e.id)*.21);
   return floor+(e.kind==='skitter'?.51:.97);
@@ -1732,19 +2159,19 @@ function burst(x,y,z,color,seed,count=10,force=1) {
 
 function impactEnemy(enemy,damage,force,x,y,z,gun) {
   enemy.hp=Math.max(0,enemy.hp-damage);
-  enemy.hurt=enemy.kind==='boss'?.12:.23;
+  enemy.hurt=isBoss(enemy)?.12:.23;
   const distance=Math.max(.25,Math.hypot(enemy.x-player.x,enemy.z-player.z));
   enemy.px=(enemy.x-player.x)/distance*force;
   enemy.pz=(enemy.z-player.z)/distance*force;
-  if(enemy.kind!=='boss') enemy.cycle+=Math.min(.16,.02*damage);
+  if(!isBoss(enemy)) enemy.cycle+=Math.min(.16,.02*damage);
   burst(x,y,z,gun.color,game.clock*131+enemy.id,gun.rays>1?3:8,.61+force*.085);
   if(enemy.hp) return;
   enemy.dead=.65;
   enemy.active=false;
   game.killed++;
-  const color=enemy.kind==='boss'?'#ebafec':'#ffb684';
-  burst(enemy.x,enemyHeight(enemy),enemy.z,color,game.clock*315,enemy.kind==='boss'?50:24,enemy.kind==='boss'?1.75:1);
-  puff(enemy.kind==='boss'?163:309,.22,enemy.kind==='boss'?.65:.28);
+  const color=isBoss(enemy)?'#ebafec':'#ffb684';
+  burst(enemy.x,enemyHeight(enemy),enemy.z,color,game.clock*315,isBoss(enemy)?50:24,isBoss(enemy)?1.75:1);
+  puff(isBoss(enemy)?163:309,.22,isBoss(enemy)?.65:.28);
 }
 
 function enemyBolt(e,angle,y,velocity,mass=1) {
@@ -1777,6 +2204,7 @@ function updateEnemy(e,dt) {
   }
   e.hurt=Math.max(0,e.hurt-dt);
   if(e.kind==='clinger') {updateClinger(e,dt);return;}
+  if(isGraveyardCreature(e)) {updateGraveyardEnemy(e,dt);return;}
   const spec=creatures[e.kind];
   const dx=player.x-e.x,dz=player.z-e.z,dist=Math.max(.03,Math.hypot(dx,dz));
   e.heading=Math.atan2(dx,dz);
@@ -1816,6 +2244,7 @@ function updateEnemy(e,dt) {
 
 function enemyMesh(mesh,e) {
   if(e.kind==='clinger') {clingerMesh(mesh,e);return;}
+  if(isGraveyardCreature(e)) {graveyardEnemyMesh(mesh,e);return;}
   const head=enemyHeight(e), s=Math.sin(e.heading), c=Math.cos(e.heading);
   const collapse=e.active?0:(1-clamp(e.dead/.65,0,1))*.93;
   const p=(u,v,z)=>[e.x+u*c+s*z,head+v*(1-collapse)-collapse*.69,e.z-u*s+c*z];
@@ -1877,7 +2306,7 @@ function enemyMesh(mesh,e) {
 function pickupMesh(mesh,item,spin) {
   const {x,z}=item, floor=floorAt(x,z);
   const y=item.y+(item.gun!==undefined&&!STILL?.055*Math.sin(game.clock*3+x):0);
-  const color=item.gun===2||item.kind==='health'?'aqua':item.kind==='cache'?'frost':'seal';
+  const color=item.gun===3?'shock':item.gun===2||item.kind==='health'?'aqua':item.kind==='cache'?'frost':'seal';
   const size=item.gun!==undefined?.66:.49;
   const inside=size-.10;
   const rim=(u,v)=>[x+u,floor+.025,z+v];
@@ -1903,6 +2332,14 @@ function pickupMesh(mesh,item,spin) {
         box(.79,.023,s*.082-.062,.87,.146,s*.082+.062,'bone');
       }
       box(-.31,-.27,-.10,-.21,-.06,.10,'oak');
+    } else if(item.gun===3) {
+      box(-.66,-.09,-.16,.42,.19,.16,'glassTeal',.32);
+      box(-.37,-.35,-.082,-.22,-.06,.082,'tideBronze');
+      box(-.19,.115,-.104,.30,.244,.104,'shock');
+      for(const side of [-1,1]) {
+        box(.24,-.06,side*.23-.043,.83,.13,side*.23+.043,'paleStone',.22);
+        box(.75,-.064,side*.23-.047,.96,.145,side*.23+.047,'regentGold',.29);
+      }
     } else {
       box(-.66,.015,-.074,-.30,.101,.074,'iron');
       box(-.30,-.096,-.14,.40,.16,.14,'lens',.35);
@@ -1936,7 +2373,7 @@ function pickupMesh(mesh,item,spin) {
 
 function drawActors() {
   const mesh=[];
-  for(const lamp of lampSites) {
+  for(const lamp of activeLevel===1?lampSites:[]) {
     if(Math.hypot(lamp.x-player.x,lamp.z-player.z)>28) continue;
     const i=hash(lamp.x,lamp.z), pulse=STILL?.88:.86+Math.sin(game.clock*8+i*11)*.10;
     jewel(mesh,lamp.x,lamp.y+.076,lamp.z,.105,.249*pulse,lamp.style.outer,i);
@@ -1946,7 +2383,14 @@ function drawActors() {
   for(const item of game.pickups) if(!item.taken&&Math.hypot(item.x-player.x,item.z-player.z)<24) pickupMesh(mesh,item,spin);
   for(const e of game.enemies) if(e.active||e.dead>0) enemyMesh(mesh,e);
   for(const b of game.bolts) jewel(mesh,b.x,b.y,b.z,.123*b.mass,.128*b.mass,b.color,spin);
-  if(game.doors[4]>.40) {
+  if(activeLevel===2) {
+    bindingMesh(mesh);
+    if(game.doors[2]>.4) {
+      const [x,z]=graveyardExit;
+      band(mesh,x,.51,z,.39,.095,0,sep,'shock',17);
+      jewel(mesh,x,2.31,z+.18,.39,.65,'shock',spin,.39);
+    }
+  } else if(game.doors[4]>.40) {
     const [x,z]=exitPoint;
     jewel(mesh,x,1.87,z+.24,.39,.61,'aqua',spin);
     quadTo(mesh,[[x-.72,.013,z+.54],[x+.72,.013,z+.54],[x+.72,.06,z+.79],[x-.72,.06,z+.79]],'aqua','flat',.2);
@@ -2119,6 +2563,349 @@ function clingerMesh(mesh,e) {
 <script>
 'use strict';
 
+const graveyardBalance={
+  kite:{health:90,radius:.70,speed:2.95,dash:8.7,damage:15},
+  prism:{health:130,radius:.75,speed:1.85,turn:2.6,damage:12},
+  regent:{health:745,radius:1.34,speed:1.55,turn:2.62,damage:13},
+  binding:{tell:1.38,radius:2.42,cageRadius:1.55,duration:4.5,tick:.78,damage:5,heal:14,escapeJumps:3,cooldown:6.8},
+};
+Object.assign(creatures,{kite:graveyardBalance.kite,prism:graveyardBalance.prism,regent:graveyardBalance.regent,sealNode:{radius:.30}});
+Object.assign(encounters,{
+  graveyardLanding:[[12.43,5.22,'kite']],
+  graveyardAnnex:[[16.54,7.13,'prism']],
+  graveyardCourt:[[7.72,10.93,'prism'],[12.89,12.62,'kite'],[4.57,15.52,'kite'],[16.35,16.92,'prism'],[10.72,17.90,'prism']],
+  graveyardRegent:[[10.5,31.52,'regent']],
+  graveyardGuards:[[7.85,31.64,'kite'],[13.16,31.73,'prism']],
+});
+sideEncounters.add('graveyardAnnex');
+const graveyardChapters={landing:'The Weeping Grounds',garden:'The Forgotten Graves',refuge2:'The Caretaker’s Crypt',
+  regent:'The Hollow Pallbearer',exit2:'The North Gate'};
+const isGraveyardCreature=e=>e.kind==='kite'||e.kind==='prism'||e.kind==='regent';
+const isBoss=e=>e.kind==='boss'||e.kind==='regent';
+const isFlying=e=>e.kind==='moth'||e.kind==='clinger'||e.kind==='kite';
+function startGraveyard(carry=armory()) {
+  reset(false,2);
+  game.graveyardCarry=carry.map((s,i)=>i<3&&s.owned);
+  restockGraveyard(game.graveyardCarry);
+}
+function restockGraveyard(owned) {
+  owned.forEach((has,i)=>{
+    if(has) Object.assign(game.guns[i],{owned:true,loaded:weapons[i].capacity,stash:weapons[i].starter});
+  });
+}
+function graveyardCheckpoint() {
+  const {elapsed,fired,hits,killed}=game;
+  game.checkpoint=true;
+  game.checkpointStats={elapsed,fired,hits,killed};
+  addNotice('CHECKPOINT · THE CARETAKER’S CRYPT',2.2);
+}
+function progressGraveyard() {
+  const r=player.z/tileSize,c=player.x/tileSize;
+  if(game.stage==='landing'&&r>8.42) {
+    game.stage='garden';
+    summon('graveyardCourt');
+    addNotice('THE FORGOTTEN GRAVES',1.85);
+  }
+  if(game.stage==='garden') {
+    if(!alive().some(e=>!e.optional)) unlock(0);
+    if(r>22.15&&game.targets[0]) {
+      game.stage='refuge2';
+      graveyardCheckpoint();
+    }
+  }
+  if(game.stage==='refuge2'&&r>26.74&&c>8&&c<13) {
+    game.stage='regent';
+    game.targets[1]=0;
+    summon('graveyardRegent');
+    addNotice('THE HOLLOW PALLBEARER',2.1);
+    ping(145,.072,.7,0,1.29);
+  }
+  if(game.stage==='regent'&&!alive().some(isBoss)) {
+    for(const e of alive()) {
+      e.active=false;e.dead=.42;
+      burst(e.x,enemyHeight(e),e.z,'#b8e6ed',game.clock*40+e.id,14);
+    }
+    game.binding=null;game.bolts=[];
+    game.stage='exit2';
+    unlock(2);
+    addNotice('THE NORTH GATE IS OPEN',2.4);
+  }
+  if(game.stage==='exit2'&&Math.hypot(player.x-graveyardExit[0],player.z-graveyardExit[1])<.89) setMode('won');
+}
+function graveyardObjective() {
+  if(game.binding?.mode==='warning') return 'Leave the marked circle';
+  if(game.binding?.mode==='cage') return 'Shoot a crystal or tap Jump to break free';
+  if(game.stage==='landing') return 'Reach the burial paths';
+  if(game.stage==='garden') return game.targets[0]?'Find the Caretaker’s Crypt':'Clear the burial paths';
+  if(game.stage==='refuge2') return 'Enter the old chapel yard';
+  if(game.stage==='regent') return 'Defeat the Pallbearer';
+  return 'Reach the Sun Gate';
+}
+
+function graveyardActorHeight(e,floor) {
+  if(e.kind==='regent') return floor+1.83+(STILL?0:Math.sin(game.clock*1.96)*.11);
+  if(e.kind==='prism') return floor+1.02;
+  return floor+(e.dash ? .78 : e.wind>.01 ? 1.53 : 1.79)+(STILL?0:Math.sin(game.clock*5.2+e.id)*.15);
+}
+function moveGraveyardActor(e,vx,vz,dt,radius=.27) {
+  const atX=e.x+(vx+e.px)*dt,atZ=e.z+(vz+e.pz)*dt;
+  const height=floorAt(e.x,e.z);
+  if(roomFor(atX,e.z,height,radius)) e.x=atX;
+  if(roomFor(e.x,atZ,height,radius)) e.z=atZ;
+  e.px*=Math.exp(-dt*16);e.pz*=Math.exp(-dt*16);
+}
+function shard(e,angle,vertical,speed,mass=1) {
+  const color=e.kind==='regent'?'prismPink':'prismGold';
+  game.bolts.push({x:e.x+Math.sin(angle)*.24,y:enemyHeight(e),z:e.z+Math.cos(angle)*.24,
+    vx:Math.sin(angle)*speed,vy:vertical,vz:Math.cos(angle)*speed,color,mass,damage:graveyardBalance[e.kind].damage,life:3.5});
+}
+
+function updateGraveyardEnemy(e,dt) {
+  const spec=graveyardBalance[e.kind];
+  const dx=player.x-e.x,dz=player.z-e.z,dist=Math.max(.05,Math.hypot(dx,dz));
+  const heading=Math.atan2(dx,dz),floor=floorAt(e.x,e.z);
+  const visible=dist<24&&freeLine(e.x,enemyHeight(e),e.z,player.x,player.eye-.33,player.z);
+  if(e.dash>0) {
+    const x=e.x,z=e.z;
+    moveGraveyardActor(e,Math.sin(e.heading)*spec.dash,Math.cos(e.heading)*spec.dash,dt);
+    if(!e.connected&&Math.hypot(player.x-e.x,player.z-e.z)<.98&&player.y<floor+.50) {
+      hurt(spec.damage);e.connected=true;
+    }
+    e.dash-=dt;
+    if(e.dash<=0||Math.hypot(e.x-x,e.z-z)<.014) {
+      e.dash=0;e.wind=0;e.cycle=1.66;
+    }
+    return;
+  }
+  if(visible) e.cycle-=dt;
+  else e.cycle=Math.min(Math.max(e.cycle,.64),1.16);
+  if(e.kind==='kite') {
+    e.heading=heading;
+    e.wind=visible&&dist<9.4?clamp((.64-e.cycle)/.64,0,1):0;
+    if(e.wind>0&&e.cycle<=0) {
+      e.dash=.64;e.connected=false;
+      puff(710,.093,.19);ping(721,.027,.24,0,.51);
+      return;
+    }
+    const forward=visible&&e.wind<.1?(dist>4.5?spec.speed:dist<2.4?-spec.speed*.41:0):0;
+    const drift=visible&&e.wind<.1?Math.sin(game.clock*2.6+e.id)*1.73:0;
+    moveGraveyardActor(e,(dx*forward+dz*drift)/dist,(dz*forward-dx*drift)/dist,dt);
+    return;
+  }
+  const regent=e.kind==='regent';
+  if(regent) {
+    const phase=e.hp<=spec.health*.39?3:e.hp<=spec.health*.68?2:1;
+    if(phase>e.phase) {
+      if(e.phase===1) summon('graveyardGuards');
+      e.phase=phase;
+      burst(e.x,enemyHeight(e),e.z,'#f69ada',game.clock*209,28,1.15);
+    }
+    if(game.binding?.boss===e) {e.heading=heading;e.wind=.33;return;}
+    e.bindTimer=(e.bindTimer??2.3)-dt;
+    if(visible&&e.bindTimer<=0&&!game.binding) {
+      const tune=graveyardBalance.binding;
+      game.binding={mode:'warning',x:player.x,z:player.z,y:player.y,left:tune.tell,radius:tune.radius,
+        boss:e,nodes:[],jumps:0,tick:tune.tick,jumpDelay:0};
+      e.bindTimer=tune.cooldown;
+      e.cycle=Math.max(e.cycle,tune.tell+.69);
+      ping(326,.068,.58,0,1.44);ping(412,.053,.67,.32,1.62);
+    }
+  }
+  e.heading=heading;
+  e.wind=visible?clamp((.64-e.cycle)/.64,0,1):0;
+  if(visible&&e.cycle<=0) {
+    const speed=regent?7.1+e.phase*.42:7.8;
+    const vertical=(player.eye-.52-enemyHeight(e))/Math.max(1.2,dist)*speed;
+    for(const offset of regent?(e.phase===3?[-.38,-.23,-.10,0,.10,.23,.38]:[-.24,-.12,0,.12,.24]):[-.12,0,.12]) {
+      shard(e,heading+offset,vertical*.92,speed,regent?1.5:.84);
+    }
+    e.cycle=spec.turn-(regent?(e.phase-1)*.19:0);
+    ping(regent?222:580,.052,.31,0,.62);puff(840,.107,.29);
+  }
+  const forward=visible&&e.wind<.55?(dist>(regent?9:6)?spec.speed:dist<(regent?4.7:3.5)?-spec.speed*.59:0):0;
+  const drift=visible&&e.wind<.55?Math.sin(game.clock*(regent?1.62:2.3)+e.id)*(regent?1.74:1.12):0;
+  moveGraveyardActor(e,(dx*forward+dz*drift)/dist,(dz*forward-dx*drift)/dist,dt,regent?.55:.25);
+}
+
+function breakBinding() {
+  const binding=game.binding;
+  if(!binding) return;
+  game.binding=null;
+  for(const node of binding.nodes) burst(node.x,node.y,node.z,'#f2b5eb',game.clock*31+node.x,13,.78);
+  addNotice('BINDING BROKEN',1.1);
+  ping(554,.065,.28,0,1.34);puff(1020,.084,.26);
+}
+function bindingJump() {
+  const binding=game.binding,tune=graveyardBalance.binding;
+  if(binding.jumpDelay>0) return;
+  binding.jumpDelay=.17;
+  binding.jumps++;
+  for(const node of binding.nodes) node.hp=Math.min(node.hp,Math.max(1,31-binding.jumps*10));
+  if(binding.jumps>=tune.escapeJumps) breakBinding();
+  else {puff(615,.13,.21);ping(278+binding.jumps*137,.048,.24,0,1.31);}
+}
+function tickBinding(dt) {
+  const binding=game.binding,tune=graveyardBalance.binding;
+  if(!binding) return;
+  if(!binding.boss.active) {breakBinding();return;}
+  binding.left-=dt;
+  if(binding.mode==='warning') {
+    if(binding.left>0) return;
+    if(Math.hypot(player.x-binding.x,player.z-binding.z)>binding.radius) {
+      game.binding=null;
+      puff(371,.12,.31);
+      return;
+    }
+    Object.assign(binding,{mode:'cage',x:player.x,z:player.z,y:floorAt(player.x,player.z),left:tune.duration,radius:tune.cageRadius});
+    for(let i=0;i<8&&binding.nodes.length<4;i++) {
+      const a=player.yaw+i*Math.PI/4,r=binding.radius-.08;
+      const x=binding.x+Math.sin(a)*r,z=binding.z+Math.cos(a)*r,y=binding.y+1.40;
+      if(!tileAt(x,z)||isClosed(x,z)||!freeLine(player.x,player.eye,player.z,x,y,z)) continue;
+      binding.nodes.push({x,y,z,hp:31,kind:'sealNode'});
+    }
+    addNotice('VITALS SIPHONED',1.25);
+    puff(173,.25,.41);ping(184,.075,.41,0,.51);
+    return;
+  }
+  binding.jumpDelay=Math.max(0,binding.jumpDelay-dt);
+  if(binding.left<=0) {breakBinding();return;}
+  binding.tick-=dt;
+  if(binding.tick>0) return;
+  binding.tick+=tune.tick;
+  const lost=hurt(tune.damage,true);
+  if(lost>0) {
+    binding.boss.hp=Math.min(creatures.regent.health,binding.boss.hp+tune.heal*lost/tune.damage);
+    ping(156,.06,.34,0,1.28);
+  }
+}
+
+function graveyardEnemyMesh(mesh,e) {
+  const head=enemyHeight(e),s=Math.sin(e.heading),c=Math.cos(e.heading);
+  const fall=e.active?0:1-clamp(e.dead/.65,0,1);
+  const p=(u,v,d)=>[e.x+u*c+s*d,head+v*(1-fall*.78)-fall*.54,e.z-u*s+c*d];
+  const gem=(u,v,d,r,h,mat,angle)=>jewel(mesh,...p(u,v,d),r,h,mat,angle,.28);
+  const face=(u,v,w,mat,light=.28)=>triangleTo(mesh,[u,v,w],mat,light);
+  const flash=e.hurt>.025;
+  if(e.kind==='kite') {
+    const body=flash?'shockWhite':'shellWhite';
+    const edge=e.wind>.48?'prismGold':'coral';
+    gem(0,0,0,.43,.23,body,e.heading);
+    gem(0,-.055,.30,.17,.14,e.wind>.25?'prismGold':'shock',.54);
+    for(const side of [-1,1]) {
+      const lift=e.dash?.10:STILL?.08:Math.sin(game.clock*(5+e.wind*5)+e.id)*.21;
+      const root=p(side*.19,.17,.25), elbow=p(side*.65,.19+lift,.03),tip=p(side*1.26,lift,-.32);
+      face(root,elbow,tip,body);
+      face(root,tip,p(side*.42,-.095,-.50),edge);
+      face(elbow,tip,p(side*.40,.20,-.65),'shellWhite');
+      face(root,p(side*.51,-.29+lift,-.61),p(side*.21,-.15,-.36),'paleStone');
+      face(elbow,p(side*.74,-.26+lift,-.41),p(side*.43,-.08,-.30),'paleStone');
+      face(p(side*.16,.01,-.26),p(side*.23,-.17,-1.08),p(side*.05,-.05,-.56),edge);
+    }
+    return;
+  }
+  if(e.kind==='prism') {
+    const shell=flash?'shockWhite':'glassTeal';
+    gem(0,.14,0,.50,.60,shell,e.heading+.4);
+    gem(0,.17,.43,.21,.35,e.wind>.32?'prismGold':'prismPink',e.heading);
+    gem(0,.76,0,.245,.38,'paleStone',e.heading+.3);
+    for(const side of [-1,1]) {
+      const step=STILL?0:Math.cos(game.clock*5.5+e.id)*.15*side;
+      gem(side*.40,-.22,-.13,.26,.36,shell,e.heading);
+      face(p(side*.44,.11,.08),p(side*.75,.42,-.11),p(side*.45,-.39,.15),'shellWhite');
+      face(p(side*.38,-.23,-.15),p(side*.66,-.92,step),p(side*.14,-.91,.34+step),'tideBronze');
+    }
+    return;
+  }
+  const core=e.wind>.46?'prismGold':'prismPink';
+  const mantle=flash?'paleStone':'regentBlack';
+  for(const side of [-1,1]) {
+    const hem=p(side*.91,-1.55,.02+Math.sin(game.clock*2.5+side*2)*.14);
+    face(p(0,1.21,-.09),p(side*.94,.87,-.08),hem,mantle);
+    face(p(0,1.09,.35),hem,p(0,-1.28,.37),side<0?'regentBlack':'coral');
+    face(p(side*.31,.93,.13),p(side*1.37,.67,-.10),p(side*1.21,-.29,.28),'regentBlack');
+    face(p(side*.41,.63,.24),p(side*1.21,-.29,.28),p(side*.76,-.48,.62),'regentGold');
+    gem(side*.84,-.33,.50,.16,.23,'shellWhite',e.heading+.36);
+    face(p(side*.10,1.50,.17),p(side*.42,.78,.33),p(side*.32,1.09,.53),'regentBlack');
+    face(p(0,1.79,-.04),p(side*.33,1.00,-.06),p(side*.42,.78,.36),'coral');
+  }
+  gem(0,1.12,.33,.24,.29,'mortar',e.heading+.54);
+  gem(-.083,1.21,.51,.038,.054,core,.60);
+  gem(.083,1.21,.51,.038,.054,core,.60);
+  const coffin=[[0,.86,.46],[-.44,.51,.64],[-.26,-.74,.55],[0,-1.11,.42],[.26,-.74,.55],[.44,.51,.64]];
+  for(let i=0;i<coffin.length;i++) {
+    const point=coffin[i],next=coffin[(i+1)%coffin.length];
+    face(p(...point),p(...next),p(0,-.12,.66),'chapelStone',.31);
+    face(p(...point),p(...next),p(point[0]*.86,point[1]*.87,point[2]+.024),'regentGold',.36);
+  }
+  gem(0,.27,.69,.145,.26,core,e.heading+.72);
+  for(const side of [-1,1]) {
+    for(let i=0;i<4;i++) {
+      const v=.14-i*.17;
+      gem(side*(.39-i*.034),v,.641,.054,.071,'tombStone',i*Math.PI/9);
+    }
+  }
+}
+
+function bindingMesh(mesh) {
+  const b=game.binding;
+  if(!b) return;
+  if(b.mode==='warning') {
+    const t=1-b.left/graveyardBalance.binding.tell;
+    for(let i=0;i<12;i++) band(mesh,b.x,b.y+.036,b.z,b.radius-.085,.12,i*Math.PI/6,i*Math.PI/6+.37,'prismPink',3);
+    band(mesh,b.x,b.y+.041,b.z,Math.max(.21,b.radius*(1-t)),.10,0,sep,'prismGold',24);
+    return;
+  }
+  const radius=b.radius+b.jumpDelay*.16;
+  for(const y of [b.y+.044,b.y+2.47]) band(mesh,b.x,y,b.z,radius,.065,0,sep,'cage',24);
+  for(let i=0;i<12;i++) {
+    const a=i*sep/12,d=a+.034;
+    const p=(a,y,r)=>[b.x+Math.cos(a)*r,y,b.z+Math.sin(a)*r];
+    quadTo(mesh,[p(a,b.y+.08,radius),p(d,b.y+.08,radius),
+      p(d+.09,b.y+2.48,radius),p(a+.09,b.y+2.48,radius)],'cage','front',.30);
+  }
+  for(const node of b.nodes) {
+    jewel(mesh,node.x,node.y,node.z,.24,.37,node.hp<23?'prismGold':'prismPink',game.clock*2.6,.40);
+  }
+}
+
+function arcPath(start,end,seed,count=9) {
+  const [dx,dy,dz]=end.map((v,i)=>v-start[i]);
+  const span=Math.hypot(dx,dy,dz);
+  const length=Math.max(.01,Math.hypot(dx,dz));
+  return Array.from({length:count+1},(_,i)=>{
+    const f=i/count,k=(i===0||i===count?0:1)*Math.min(.43,span*.04);
+    const swing=(hash(i,seed)-.5)*k;
+    return [lerp(start[0],end[0],f)+dz/length*swing,lerp(start[1],end[1],f)+(hash(seed,i+11)-.5)*k,
+      lerp(start[2],end[2],f)-dx/length*swing];
+  });
+}
+function drawArc(path,color,alpha) {
+  ctx.globalAlpha=alpha;
+  ctx.fillStyle=color;
+  for(let i=1;i<path.length;i++) {
+    const a=path[i-1],b=path[i];
+    for(let j=0;j<=16;j++) {
+      const f=j/16,p=screenPoint(lerp(a[0],b[0],f),lerp(a[1],b[1],f),lerp(a[2],b[2],f));
+      if(!p||p[0]<0||p[0]>=W||p[1]<0||p[1]>=H||zb[(p[1]|0)*W+(p[0]|0)]>p[2]+.021) continue;
+      ctx.fillRect(p[0]|0,p[1]|0,1,j%5?1:2);
+    }
+  }
+  ctx.globalAlpha=1;
+}
+function graveyardEffects() {
+  for(const shot of game.arcs) drawArc(shot.points,shot.color,clamp((shot.until-game.clock)*4,0,1));
+  const b=game.binding;
+  if(b?.mode!=='cage') return;
+  const boss=b.boss;
+  if(b.nodes.length) {
+    const node=b.nodes[Math.floor(game.clock*3)%b.nodes.length];
+    drawArc(arcPath([node.x,node.y,node.z],[boss.x,enemyHeight(boss)+.56,boss.z],Math.floor(game.clock*14),11),'#f9a6dc',.61);
+  }
+}
+</script>
+<script>
+'use strict';
+
 const sep=Math.PI*2;
 const player={x:spawn.x,y:0,z:spawn.z,yaw:0,pitch:0,vx:0,vy:0,vz:0,eye:1.55,grounded:true};
 const game={mode:'title',clock:0,elapsed:0,health:100,steps:0,stage:'iron',wave:0,delay:0,doors:gates.map(()=>0),targets:gates.map(()=>0),
@@ -2143,7 +2930,8 @@ const initialPickups=[
 const byId=id=>document.getElementById(id);
 const hud={root:byId('game-root'),overlay:byId('overlay'),title:byId('panel-title'),copy:byId('panel-copy'),
   primary:byId('primary'),secondary:byId('secondary'),results:byId('results'),hud:byId('hud'),marker:byId('item-marker'),threats:byId('threats'),
-  chapter:byId('chapter'),objective:byId('objective'),boss:byId('boss-hud'),bossFill:byId('boss-fill'),
+  chapter:byId('chapter'),objective:byId('objective'),boss:byId('boss-hud'),bossName:byId('boss-name'),bossFill:byId('boss-fill'),
+  binding:byId('binding-hud'),bindingLabel:byId('binding-label'),bindingFill:byId('binding-fill'),
   health:byId('health'),gun:byId('gun-name'),rounds:byId('rounds'),stock:byId('stock'),notice:byId('notice'),touch:byId('touch-hud')};
 const healthSegments=Array.from({length:10},()=>hud.health.appendChild(document.createElement('i')));
 const phaseMarks=Array.from(byId('boss-phase').children);
@@ -2204,29 +2992,35 @@ function clearHeld() {
   jumpWanted=false;
 }
 
-function reset(fromCheckpoint=false) {
+function reset(fromCheckpoint=false,level=activeLevel) {
   const clock=game.clock;
   const stats=fromCheckpoint?game.checkpointStats:null;
   const owned=game.guns.map(g=>fromCheckpoint&&g.owned);
-  const doors=gates.map(({id})=>Number(fromCheckpoint&&id<3));
-  Object.assign(game,{clock,elapsed:0,health:100,steps:0,stage:fromCheckpoint?'refuge':'iron',wave:0,delay:0,
+  activeLevel=level;
+  hud.root.dataset.level=String(level);
+  const graveyard=level===2;
+  const doors=levelGates().map(({id})=>Number(graveyard?id===1||fromCheckpoint&&id===0:fromCheckpoint&&id<3));
+  const stage=graveyard?(fromCheckpoint?'refuge2':'landing'):(fromCheckpoint?'refuge':'iron');
+  Object.assign(game,{clock,elapsed:0,health:100,steps:0,stage,wave:0,delay:0,
     doors,targets:[...doors],guns:armory(),selected:0,bloom:0,pattern:0,hitStrength:0,
     reload:null,cooldown:0,switching:0,shotTime:-99,shotGun:-1,dryAt:-99,recoil:0,hitTime:-99,damage:0,immune:0,
-    held:false,fired:0,hits:0,killed:0,enemies:[],bolts:[],arrows:[],motes:[],tracers:[],checkpoint:fromCheckpoint,checkpointStats:stats,notice:'',noticeUntil:0,
-    ...stats});
-  game.pickups=initialPickups.map(item=>{
+    held:false,fired:0,hits:0,killed:0,enemies:[],bolts:[],arrows:[],motes:[],tracers:[],arcs:[],arcLinks:0,binding:null,
+    checkpoint:fromCheckpoint,checkpointStats:stats,notice:'',noticeUntil:0,...stats});
+  game.pickups=(graveyard?graveyardPickups:initialPickups).map(item=>{
     const [x,z]=at(...item.p);
     return { ...item,x,z,y:floorAt(x,z)+(item.gun!==undefined?1.02:.35),taken:Boolean(owned[item.gun]) };
   });
+  const origin=graveyard?(fromCheckpoint?graveyardRefuge:graveyardSpawn):(fromCheckpoint?checkpoint:spawn);
+  const y=floorAt(origin.x,origin.z);
+  Object.assign(player,{...origin,y,yaw:0,pitch:.004,vx:0,vy:0,vz:0,eye:y+1.55,grounded:true});
   if(fromCheckpoint) {
-    owned.forEach((has,i)=>{
-      if(has) Object.assign(game.guns[i],{owned:true,loaded:weapons[i].capacity,stash:weapons[i].starter});
-    });
-    game.selected=owned.lastIndexOf(true);
-    summon('archive');
+    restockGraveyard(owned);
+    game.selected=Math.max(0,owned.lastIndexOf(true));
+    if(!graveyard) summon('archive');
+  } else if(graveyard) {
+    summon('graveyardLanding');summon('graveyardAnnex');
   } else summon('entrance');
-  Object.assign(player,{...(fromCheckpoint?checkpoint:spawn),y:0,yaw:0,pitch:.004,vx:0,vy:0,vz:0,eye:1.55,grounded:true});
-  setLightFog(tileAt(player.x,player.z).theme,1);
+  if(!graveyard) setLightFog(tileAt(player.x,player.z).theme,1);
   clearHeld();
 }
 
@@ -2259,10 +3053,12 @@ function freeLine(x,y,z,X,Y,Z) {
   return true;
 }
 function canWalk(x,z) {
+  const b=game.binding;
+  if(b?.mode==='cage'&&Math.hypot(x-b.x,z-b.z)>b.radius-.27) return false;
   if(!roomFor(x,z,player.y,.245)) return false;
   return game.enemies.every(e=>{
-    if(!e.active||(e.kind==='moth'||e.kind==='clinger')&&enemyHeight(e)-player.y>2.14) return true;
-    const d=(x-e.x)**2+(z-e.z)**2, r=e.kind==='boss'?1.19:.67;
+    if(!e.active||isFlying(e)&&enemyHeight(e)-player.y>2.14) return true;
+    const d=(x-e.x)**2+(z-e.z)**2, r=isBoss(e)?1.19:.67;
     return d>r*r||d>=(player.x-e.x)**2+(player.z-e.z)**2;
   });
 }
@@ -2275,10 +3071,10 @@ function castImpact(ox,oy,oz,dx,dy,dz,length) {
     if(solidAt(ox+dx*at,oy+dy*at,oz+dz*at)) {distance=Math.max(0,at-.045);wall=true;break;}
   }
   let target=null;
-  for(const e of game.enemies) {
-    if(!e.active) continue;
-    const px=e.x-ox,py=enemyHeight(e)+(e.kind==='sentinel'?.15:0)-oy,pz=e.z-oz;
-    const weight=e.kind==='skitter'?1.58:.84, r=creatures[e.kind].radius;
+  for(const e of game.binding?.nodes.length?[...game.enemies,...game.binding.nodes]:game.enemies) {
+    if(!e.active&&e.kind!=='sealNode') continue;
+    const px=e.x-ox,py=(e.kind==='sealNode'?e.y:enemyHeight(e))+(e.kind==='sentinel'?.15:0)-oy,pz=e.z-oz;
+    const weight=e.kind==='skitter'?1.58:e.kind==='kite'?.49:.84, r=creatures[e.kind].radius;
     const norm=dx*dx+dy*dy*weight+dz*dz;
     const axis=px*dx+py*dy*weight+pz*dz;
     const delta=px*px+py*py*weight+pz*pz-r*r;
@@ -2292,6 +3088,15 @@ function castImpact(ox,oy,oz,dx,dy,dz,length) {
   return {target,distance,wall,x:ox+dx*distance,y:oy+dy*distance,z:oz+dz*distance};
 }
 
+function impactTarget(target,damage,force,x,y,z,gun) {
+  if(target.kind!=='sealNode') {
+    impactEnemy(target,damage,force,x,y,z,gun);
+    return;
+  }
+  target.hp-=damage;
+  if(target.hp<=0) breakBinding();
+  else burst(x,y,z,'#f7c0e7',game.clock*61,6,.64);
+}
 function tracePulse(yaw,pitch,gun,index) {
   const ox=player.x, oy=player.eye, oz=player.z;
   const dx=Math.sin(yaw)*Math.cos(pitch),dz=Math.cos(yaw)*Math.cos(pitch),dy=Math.sin(pitch);
@@ -2302,7 +3107,7 @@ function tracePulse(yaw,pitch,gun,index) {
   if(target) {
     const drop=gun.rays>1?clamp(1-(distance-2.5)*.092,.26,1):gun.automatic?clamp(1-(distance-7)*.057,.49,1):1;
     const shield=target.kind==='boss'&&target.wind>.55?1.18:1;
-    impactEnemy(target,Math.round(gun.damage*drop*shield),gun.rays>1?2.1+drop*1.65:.65,x,y,z,gun);
+    impactTarget(target,Math.round(gun.damage*drop*shield),gun.rays>1?2.1+drop*1.65:.65,x,y,z,gun);
   } else if(index%2===0) burst(x,y,z,gun.trace,game.clock*80+index,gun.rays>1?2:6,.66);
   return !!target;
 }
@@ -2324,7 +3129,7 @@ function updateArrows(dt) {
     arrow.vy-=dt*4.5;
     if(hit.target) {
       const damage=weapon.damage*(hit.target.kind==='boss'&&hit.target.wind>.55?1.18:1);
-      impactEnemy(hit.target,Math.round(damage),4.7,arrow.x,arrow.y,arrow.z,weapon);
+      impactTarget(hit.target,Math.round(damage),4.7,arrow.x,arrow.y,arrow.z,weapon);
       registerHit(weapon);
       arrow.left=0;
     } else if(hit.wall) {
@@ -2355,7 +3160,10 @@ function steer(dt) {
   if(canWalk(x,player.z)) player.x=x;else player.vx=0;
   if(canWalk(player.x,z)) player.z=z;else player.vz=0;
   const here=tileAt(player.x,player.z), floor=here.floor;
-  if(jumpWanted&&player.grounded) {player.vy=5.14;player.grounded=false;puff(391,.070,.16);}
+  if(jumpWanted) {
+    if(game.binding?.mode==='cage') bindingJump();
+    else if(player.grounded) {player.vy=5.14;player.grounded=false;puff(391,.070,.16);}
+  }
   jumpWanted=false;
   if(player.y>floor+.006||player.vy>0) {player.vy-=12.8*dt;player.y+=player.vy*dt;player.grounded=false;}
   if(player.y+1.70>here.ceiling) {player.y=here.ceiling-1.70;player.vy=Math.min(0,player.vy);}
@@ -2370,13 +3178,15 @@ function steer(dt) {
   player.eye=lerp(player.eye,player.y+1.55+bob,1-Math.exp(-dt*24));
 }
 
-function hurt(amount) {
-  if(game.mode!=='play'||game.immune>0) return;
-  game.immune=.42;
+function hurt(amount,siphon=false) {
+  if(game.mode!=='play'||!siphon&&game.immune>0) return 0;
+  const before=game.health;
+  if(!siphon) game.immune=.42;
   game.health=Math.max(0,game.health-amount);
   game.damage=.71;
   puff(227,.20,.27);ping(120,.03,.21,0,.65);
   if(!game.health) setMode('lost');
+  return before-game.health;
 }
 
 function collectNearby() {
@@ -2390,7 +3200,7 @@ function collectNearby() {
     } else {
       for(let i=0;i<weapons.length;i++) if(game.guns[i].owned) {
         const supply=game.guns[i], gun=weapons[i];
-        supply.stash=Math.min(gun.reserve,supply.stash+[18,12,77][i]*(item.kind==='cache'?2:1));
+        supply.stash=Math.min(gun.reserve,supply.stash+[18,12,77,14][i]*(item.kind==='cache'?2:1));
       }
       if(item.kind==='cache') game.health=Math.min(100,game.health+28);
       addNotice(item.kind==='cache'?'SUPPLY CACHE':'AMMO');
@@ -2462,9 +3272,10 @@ function advance(dt) {
   game.immune=Math.max(0,game.immune-dt);
   game.damage=Math.max(0,game.damage-dt*2.6);
   steer(dt);updateGun(dt);
-  setLightFog(tileAt(player.x,player.z).theme,1-Math.exp(-dt*3.7));
+  if(activeLevel===1) setLightFog(tileAt(player.x,player.z).theme,1-Math.exp(-dt*3.7));
   if(game.held&&currentGun().automatic) fire();
-  collectNearby();progress();
+  collectNearby();
+  if(activeLevel===2) progressGraveyard();else progress();
   for(let i=0;i<game.doors.length;i++) {
     const diff=game.targets[i]-game.doors[i];
     game.doors[i]+=clamp(diff,-dt*1.24,dt*1.21);
@@ -2472,6 +3283,8 @@ function advance(dt) {
   if(game.mode!=='play') return;
   updateArrows(dt);
   for(const e of [...game.enemies]) updateEnemy(e,dt);
+  tickBinding(dt);
+  game.arcs=game.arcs.filter(a=>a.until>game.clock);
   for(const b of game.bolts) {
     b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.life-=dt;
     if(solidAt(b.x,b.y,b.z)) {b.life=0;burst(b.x,b.y,b.z,'#ed9772',game.clock*103,4,.73);}
@@ -2486,8 +3299,9 @@ function advance(dt) {
 }
 
 const chapters={iron:'Iron Passage',forge:'The Foundry',sluice:'The Sluice',refuge:'Lantern Refuge',
-  ossuary:'The Ossuary',boss:'The Bell Vault',exit:'The Bell Vault'};
+  ossuary:'The Ossuary',boss:'The Bell Vault',exit:'The Bell Vault',...graveyardChapters};
 function objective() {
+  if(activeLevel===2) return graveyardObjective();
   if(game.stage==='iron') return game.targets[0]?'Enter the Foundry':'Clear the passage';
   if(game.stage==='forge') return game.targets[1]?'Find the Sluice':game.delay&&game.wave===1&&!alive().some(e=>!e.optional)?'A second wave approaches':`Survive wave ${game.wave}`;
   if(game.stage==='sluice') return game.targets[2]?'Reach the refuge':'Follow the inlays to the pump hall';
@@ -2499,13 +3313,20 @@ function objective() {
 
 let lastHud='';
 function syncHud() {
-  const boss=game.enemies.find(e=>e.kind==='boss'&&e.active);
+  const boss=alive().find(isBoss);
+  const binding=game.binding;
+  hud.binding.hidden=!binding;
+  if(binding) {
+    const trapped=binding.mode==='cage';
+    hud.bindingLabel.textContent=trapped?'BREAK FREE · '+binding.jumps+'/'+graveyardBalance.binding.escapeJumps:'BINDING INCOMING';
+    hud.bindingFill.style.width=(100*clamp(binding.left/(trapped?graveyardBalance.binding.duration:graveyardBalance.binding.tell),0,1))+'%';
+  }
   const notice=game.reload?'RELOADING':game.clock<game.noticeUntil?game.notice:'';
   const supply=currentSupply(), gun=currentGun(), target=objective();
-  const threats=['iron','forge','sluice','ossuary'].includes(game.stage)?alive().filter(e=>!e.optional).length:0;
+  const threats=['iron','forge','sluice','ossuary','garden','landing'].includes(game.stage)?alive().filter(e=>!e.optional).length:0;
   const tile=tileAt(player.x,player.z);
   const chapter=tile.theme==='archive'?'Records Archive':chapters[game.stage];
-  const signature=JSON.stringify([chapter,target,threats,game.health,game.selected,supply.loaded,supply.stash,supply.cocked,boss?.hp,boss?.phase,notice,
+  const signature=JSON.stringify([activeLevel,chapter,target,threats,game.health,game.selected,supply.loaded,supply.stash,supply.cocked,boss?.hp,boss?.phase,notice,
     game.guns.map(g=>g.owned)]);
   if(lastHud===signature) return;
   lastHud=signature;
@@ -2527,12 +3348,17 @@ function syncHud() {
   hud.notice.classList.toggle('reload',Boolean(game.reload));
   hud.notice.textContent=notice;
   hud.boss.hidden=!boss;
-  hud.bossFill.style.width=(boss?boss.hp/creatures.boss.health*100:0)+'%';
+  if(boss) hud.bossName.textContent=boss.kind==='regent'?'THE HOLLOW PALLBEARER':'THE HOLLOW WARDEN';
+  hud.bossFill.style.width=(boss?boss.hp/creatures[boss.kind].health*100:0)+'%';
   phaseMarks.forEach((mark,i)=>mark.classList.toggle('active',i<(boss?.phase||0)));
-  slots.forEach((slot,i)=>{slot.className='slot'+(i===game.selected?' active':'')+(game.guns[i].owned?'':' locked');});
+  slots.forEach((slot,i)=>{
+    slot.hidden=activeLevel===1&&i===3;
+    slot.className='slot'+(i===game.selected?' active':'')+(game.guns[i].owned?'':' locked');
+  });
 }
 function setMode(mode) {
   game.mode=mode;
+  const graveyard=activeLevel===2;
   const playing=mode==='play';
   hud.root.dataset.playing=String(playing);
   hud.hud.hidden=!playing;
@@ -2543,17 +3369,26 @@ function setMode(mode) {
     if(document.pointerLockElement===canvas) document.exitPointerLock?.();
   }
   if(mode==='title') {
-    hud.title.textContent='The Bell Vault';hud.copy.textContent='Follow the floor inlays to the bell. Search the side passages for weapons and supplies.';
-    hud.primary.textContent='Enter the Vault';hud.secondary.hidden=true;hud.results.hidden=true;
+    hud.title.textContent=graveyard?'The Weeping Grounds':'The Bell Vault';
+    hud.copy.textContent=graveyard?'Level 2. Cross the abandoned graves and find the north gate. Search the eastern mausoleums for a weapon.':'Follow the floor inlays to the bell. Search the side passages for weapons and supplies.';
+    hud.primary.textContent=graveyard?'Enter Level 2':'Enter the Vault';
+    hud.secondary.textContent='Enter the Vault';
+    hud.secondary.hidden=!graveyard;hud.results.hidden=true;
   } else if(mode==='pause') {
     hud.title.textContent='Paused';hud.copy.textContent=chapters[game.stage];
-    hud.primary.textContent='Resume';hud.secondary.textContent='Restart Campaign';hud.secondary.hidden=false;hud.results.hidden=true;
+    hud.primary.textContent='Resume';hud.secondary.textContent=graveyard?'Restart Level 2':'Restart Campaign';hud.secondary.hidden=false;hud.results.hidden=true;
   } else if(mode==='lost') {
-    hud.title.textContent='The Bell Still Rings';hud.copy.textContent=game.checkpoint?'Return to the Lantern Refuge.':'Return to the Iron Passage.';
-    hud.primary.textContent=game.checkpoint?'Retry from Checkpoint':'Try Again';hud.secondary.textContent='Restart Campaign';hud.secondary.hidden=!game.checkpoint;hud.results.hidden=true;
+    hud.title.textContent=graveyard?'Lost Among the Graves':'The Bell Still Rings';
+    hud.copy.textContent=graveyard?(game.checkpoint?'Return to the Caretaker’s Crypt.':'Return to the south gate.'):
+      game.checkpoint?'Return to the Lantern Refuge.':'Return to the Iron Passage.';
+    hud.primary.textContent=game.checkpoint?'Retry from Checkpoint':'Try Again';
+    hud.secondary.textContent=graveyard?'Restart Level 2':'Restart Campaign';
+    hud.secondary.hidden=!game.checkpoint;hud.results.hidden=true;
   } else if(mode==='won') {
-    hud.title.textContent='The Bell Is Silent';hud.copy.textContent='You made it out of the vault.';
-    hud.primary.textContent='Play Again';hud.secondary.hidden=true;hud.results.hidden=false;
+    hud.title.textContent=graveyard?'Beyond the Graveyard':'The Bell Is Silent';
+    hud.copy.textContent=graveyard?'The Pallbearer has fallen. You made it out of the graveyard.':'You made it out of the vault. The stairs lead to the Weeping Grounds.';
+    hud.primary.textContent=graveyard?'Replay Level 2':'Continue to Level 2';
+    hud.secondary.textContent='Replay Level 1';hud.secondary.hidden=false;hud.results.hidden=false;
     const time=Math.round(game.elapsed);
     hud.results.replaceChildren(...[`${Math.floor(time/60)}:${String(time%60).padStart(2,'0')} Clear Time`,`${game.killed} Kills`,`${Math.round(game.hits/Math.max(1,game.fired)*100)}% Accuracy`].map(value=>{
       const item=document.createElement('span');item.textContent=value;return item;
@@ -2569,13 +3404,26 @@ function requestLock() {
   // Browser pointer lock can only be requested from a user-activation event.
   try { const pending=canvas.requestPointerLock?.();pending?.catch(()=>{}); } catch { /* Mouse movement over the canvas also aims. */ }
 }
-function enter() {
-  const mode=game.mode;
-  if(mode==='title'||mode==='lost'||mode==='won') reset(mode==='lost'&&game.checkpoint);
+function resumePlay() {
   soundContext();setMode('play');canvas.focus({preventScroll:true});requestLock();
 }
+function restartLevel() {
+  reset();
+  if(activeLevel===2) restockGraveyard(game.graveyardCarry);
+}
+function enter() {
+  const mode=game.mode;
+  if(mode==='won'&&activeLevel===1) startGraveyard(game.guns);
+  else if(mode==='lost'&&game.checkpoint) reset(true);
+  else if(mode==='title'||mode==='lost'||mode==='won') restartLevel();
+  resumePlay();
+}
 hud.primary.addEventListener('click',enter);
-hud.secondary.addEventListener('click',()=>{reset(false);soundContext();setMode('play');canvas.focus({preventScroll:true});requestLock();});
+hud.secondary.addEventListener('click',()=>{
+  if(game.mode==='won'||game.mode==='title') reset(false,1);
+  else restartLevel();
+  resumePlay();
+});
 byId('volume').addEventListener('input',event=>{
   settings.volume=Number(event.target.value)/100;
   if(master) master.gain.setTargetAtTime(settings.volume*.86,audio.currentTime,.02);
@@ -2684,23 +3532,35 @@ function markPickup() {
   if(!closest) return;
   const {item,p}=closest;
   hud.marker.textContent=item.gun!==undefined?weapons[item.gun].name:item.kind==='health'?'Medkit':item.kind==='cache'?'Supply Cache':'Ammo';
-  hud.marker.classList.toggle('cool',item.gun===2||item.kind==='health'||item.kind==='cache');
+  hud.marker.classList.toggle('cool',item.gun===2||item.gun===3||item.kind==='health'||item.kind==='cache');
   hud.marker.style.left=p[0]/W*100+'%';
   hud.marker.style.top=p[1]/H*100+'%';
 }
 function render() {
   const shake=STILL?0:Math.sin(game.clock*110)*Math.max(game.damage*.034,game.recoil*.015);
   setCamera(player.x,player.eye,player.z,player.yaw+shake*.34,player.pitch+shake*.56);
-  clearView();
-  for(const chunk of vaultChunks.values()) if(Math.hypot(chunk.x-player.x,chunk.z-player.z)<37) drawMesh(chunk.mesh);
-  for(const door of gates) if(game.doors[door.id]<.985) drawMesh(gateMesh(door,game.doors[door.id]));
+  const graveyard=activeLevel===2;
+  if(graveyard) graveyardBackdrop();else clearView();
+  const chunks=graveyard?graveyardChunks:vaultChunks;
+  for(const chunk of chunks.values()) if(Math.hypot(chunk.x-player.x,chunk.z-player.z)<(graveyard?82:37)) drawMesh(chunk.mesh);
+  for(const door of levelGates()) if(game.doors[door.id]<.985) {
+    drawMesh(graveyard?graveyardGateMesh(door,game.doors[door.id]):gateMesh(door,game.doors[door.id]));
+  }
   drawActors();
-  gradeLighting();
+  if(graveyard) gradeGraveyard();else gradeLighting();
   ctx.putImageData(image,0,0);
-  lampAtmosphere();
-  for(const item of game.pickups) if(!item.taken) glow(item.x,item.y,item.z,item.gun===2||item.kind==='health'?'#a4e3c5':'#f3b86e',.49,.34);
-  for(const p of game.bolts) glow(p.x,p.y,p.z,p.color==='aqua'?'#91dfc9':p.color==='core'?'#e6a0e9':'#f6956e',.28*p.mass,.46);
-  if(game.doors[4]>.6) glow(exitPoint[0],1.87,exitPoint[1]+.22,'#a4efba',.76,.46);
+  if(!graveyard) lampAtmosphere();
+  for(const item of game.pickups) if(!item.taken) {
+    glow(item.x,item.y,item.z,item.gun===3?'#95f6ff':item.gun===2||item.kind==='health'?'#a4e3c5':'#f3b86e',.49,.34);
+  }
+  for(const p of game.bolts) {
+    const tint={aqua:'#91dfc9',core:'#e6a0e9',prismPink:'#ff8aca',prismGold:'#f7d68d'};
+    glow(p.x,p.y,p.z,tint[p.color]??'#f6956e',.28*p.mass,.46);
+  }
+  if(graveyard) {
+    if(game.doors[2]>.6) glow(graveyardExit[0],2.31,graveyardExit[1]+.18,'#a4f2f7',.76,.50);
+    graveyardEffects();
+  } else if(game.doors[4]>.6) glow(exitPoint[0],1.87,exitPoint[1]+.22,'#a4efba',.76,.46);
   screenEffects();
   if(game.damage>.03) {
     ctx.globalAlpha=game.damage*(STILL?.13:.24);ctx.fillStyle='#b6394e';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
@@ -2792,11 +3652,12 @@ addEventListener('keydown',event=>{
   else if(k==='Space'&&!event.repeat) {event.preventDefault();jumpWanted=true;}
   else if(k==='KeyR'&&!event.repeat) tryReload();
   else if(k==='Enter'&&!event.repeat) {event.preventDefault();game.held=true;fire();}
-  else if(/^Digit[1-3]$/.test(k)&&!event.repeat) selectGun(Number(k.at(-1))-1);
+  else if(/^Digit[1-4]$/.test(k)&&!event.repeat) selectGun(Number(k.at(-1))-1);
 });
 addEventListener('keyup',event=>{keys.delete(event.code);if(event.code==='Enter') game.held=false;});
 
-reset();setMode('title');render();
+if(new URLSearchParams(location.search).get('level')==='2') startGraveyard();else reset();
+setMode('title');render();
 let last=performance.now(), manual=false;
 function frame(now) {
   if(!manual) {advance(clamp((now-last)/1000,0,.055));render();}
@@ -2810,16 +3671,18 @@ window.advanceTime=ms=>{
   while(remaining>0) {const dt=Math.min(remaining,1/60);advance(dt);remaining-=dt;}
   render();
 };
-window.render_game_to_text=()=>JSON.stringify({mode:game.mode,health:game.health,elapsed:+game.elapsed.toFixed(2),stage:game.stage,wave:game.wave,
+window.render_game_to_text=()=>JSON.stringify({mode:game.mode,level:activeLevel,health:game.health,elapsed:+game.elapsed.toFixed(2),stage:game.stage,wave:game.wave,
   doors:game.doors.map(m=>Math.round(m*100)),resolution:[W,H],cursor:locked?'locked':game.mode==='play'?'hidden':'visible',
   current:currentGun().id,reload:game.reload?+game.reload.time.toFixed(3):null,
+  binding:game.binding?{mode:game.binding.mode,x:game.binding.x,z:game.binding.z,left:+game.binding.left.toFixed(2),jumps:game.binding.jumps,
+    nodes:game.binding.nodes.map(({x,y,z,hp})=>({x,y,z,hp}))}:null,arcLinks:game.arcLinks,
   arrows:game.arrows.map(a=>({x:+a.x.toFixed(3),y:+a.y.toFixed(3),z:+a.z.toFixed(3),stuck:a.stuck})),
   spread:+game.pattern.toFixed(4),aimSpread:game.tracers.map(t=>[+t.yaw.toFixed(4),+t.pitch.toFixed(4)]),
   guns:game.guns.map((g,i)=>({id:weapons[i].id,...g})),fired:game.fired,hits:game.hits,killed:game.killed,checkpoint:game.checkpoint,
   player:{x:+player.x.toFixed(3),y:+player.y.toFixed(3),z:+player.z.toFixed(3),eye:+player.eye.toFixed(3),yaw:+player.yaw.toFixed(3),pitch:+player.pitch.toFixed(3)},
   enemies:alive().map(e=>({id:e.id,kind:e.kind,encounter:e.encounter,optional:e.optional,x:+e.x.toFixed(3),z:+e.z.toFixed(3),y:+enemyHeight(e).toFixed(3),hp:e.hp,phase:e.phase,
-    ...(e.kind==='clinger'?{surface:e.surface}:{})})),
-  pickups:game.pickups.filter(i=>!i.taken).map(i=>({x:i.x,z:i.z,kind:i.kind||weapons[i.gun].id})),exit:exitPoint,
+    ...(e.kind==='clinger'?{surface:e.surface}:e.kind==='kite'?{dashing:e.dash>0}:{})})),
+  pickups:game.pickups.filter(i=>!i.taken).map(i=>({x:i.x,z:i.z,kind:i.kind||weapons[i.gun].id})),exit:activeLevel===2?graveyardExit:exitPoint,
   axes:'y up; yaw 0 faces positive z.'});
 </script>
 </body>
