@@ -148,6 +148,15 @@ input { width: 53%; accent-color: #d78057; }
 #rounds[data-gun="arc"] i { width: 9px; height: 11px; border-color: #5b7e87; background: #294552; clip-path: polygon(25% 0,75% 0,100% 33%,80% 100%,20% 100%,0 33%); }
 #rounds[data-gun="arc"] i.loaded { background: #a9f6f1; box-shadow: inset 0 -3px #50a7b7; }
 .weapon-icon.arc { clip-path: polygon(0 5%,23% 5%,25% 31%,38% 31%,38% 16%,88% 16%,100% 42%,87% 81%,66% 82%,59% 100%,47% 99%,48% 71%,29% 67%,25% 96%,10% 96%,14% 60%,0 55%,0 41%,25% 41%,23% 25%,0 25%); }
+#arc-charge { display: block; height: 4px; margin-top: 4px; background: #244454; border: 1px solid #6fb8bc; }
+#arc-charge i { display: block; height: 100%; background: #64d5df; }
+#arc-charge.charged i { background: #e2ffff; box-shadow: 0 0 5px #17dbe0; }
+#rounds[data-gun="flail"] i { width: 10px; height: 9px; border: 0; background: #5e6a81; clip-path: polygon(8% 18%,54% 18%,54% 0,100% 50%,54% 100%,54% 82%,8% 82%); }
+#rounds[data-gun="flail"] i:first-child { transform: scaleX(-1); }
+#rounds[data-gun="flail"] i:last-child { transform: rotate(-90deg); }
+#rounds[data-gun="flail"] i.loaded { background: #dfedfa; }
+.weapon-icon.flail { clip-path: polygon(6% 82%,36% 52%,45% 50%,59% 32%,54% 20%,65% 14%,64% 0,77% 10%,86% 2%,91% 20%,100% 26%,89% 53%,74% 47%,60% 51%,53% 65%,44% 63%,16% 100%); }
+#touch-fire { border-color: #8aa5b3; background: #293e50; min-width: 38px; }
 </style>
 </head>
 <body>
@@ -163,10 +172,10 @@ input { width: 53%; accent-color: #d78057; }
       <div class="player-status">
         <div class="vitals"><small>VITALS</small><div class="meter"><span class="med-cross"></span><span id="health"></span></div></div>
         <div id="loadout"></div>
-        <div class="ammo"><small id="gun-name"></small><div class="ammo-readout"><span id="rounds"></span><span id="stock"></span></div></div>
+        <div class="ammo"><small id="gun-name"></small><div class="ammo-readout"><span id="rounds"></span><span id="stock"></span></div><span id="arc-charge" hidden aria-label="Arc charge"><i></i></span></div>
       </div>
     </div>
-    <div id="touch-hud" hidden><button id="touch-reload" type="button">Reload</button><button id="touch-next" type="button">Weapon</button><button id="touch-menu" type="button">Menu</button></div>
+    <div id="touch-hud" hidden><button id="touch-fire" type="button" hidden>Fire</button><button id="touch-reload" type="button">Reload</button><button id="touch-next" type="button">Weapon</button><button id="touch-menu" type="button">Menu</button></div>
     <section id="overlay" aria-labelledby="panel-title">
       <div class="panel">
         <h1 id="panel-title">The Bell Vault</h1>
@@ -175,7 +184,7 @@ input { width: 53%; accent-color: #d78057; }
         <button id="primary" type="button">Enter the Vault</button>
         <button id="secondary" type="button" hidden>Restart Campaign</button>
         <details id="settings"><summary>Controls &amp; Settings</summary>
-          <div class="key-grid"><span><kbd>WASD</kbd> Move</span><span><kbd>Mouse</kbd> Look</span><span><kbd>Left Click</kbd> Fire</span><span><kbd>R</kbd> Reload</span><span><kbd>1–4</kbd> Switch Weapon</span><span><kbd>Space</kbd> Jump</span><span><kbd>Esc</kbd> Pause</span><span><kbd>F</kbd> Fullscreen</span></div>
+          <div class="key-grid"><span><kbd>WASD</kbd> Move</span><span><kbd>Mouse</kbd> Look</span><span><kbd>Left Click</kbd> Fire</span><span><kbd>R</kbd> Reload</span><span><kbd>1–5</kbd> Switch Weapon</span><span><kbd>Space</kbd> Jump</span><span><kbd>Esc</kbd> Pause</span><span><kbd>F</kbd> Fullscreen</span></div>
           <label for="sensitivity">Mouse Sensitivity <input id="sensitivity" type="range" min="55" max="170" value="100"></label>
           <label for="volume">Volume <input id="volume" type="range" min="0" max="100" value="75"></label>
         </details>
@@ -663,8 +672,9 @@ function clipFace(a,b,c) {
 }
 
 const worldEmission=new Float32Array(W*H);
-const worldSurface={color:pix,depth:zb,emission:worldEmission};
-function triangleImage(a,b,c,material,{color,depth,emission}) {
+const worldMoon=new Float32Array(W*H);
+const worldSurface={color:pix,depth:zb,emission:worldEmission,moon:worldMoon};
+function triangleImage(a,b,c,material,{color,depth,emission,moon},sun) {
   const dx1=b[0]-a[0], dy1=b[1]-a[1], dx2=c[0]-a[0], dy2=c[1]-a[1];
   const area=dx1*dy2-dx2*dy1;
   if(Math.abs(area)<.001) return;
@@ -690,23 +700,28 @@ function triangleImage(a,b,c,material,{color,depth,emission}) {
       const shade=clamp(glow*15|0,0,15);
       depth[i]=inv;
       if(emission) emission[i]=material.emission;
+      if(moon&&sun>=0) moon[i]=sun;
       color[i]=material.pixels[(shade<<12)|(v<<textureBits)|u];
     }
   }
 }
 
-function drawCameraFace(p,q,r,material,surface=worldSurface) {
+function drawCameraFace(p,q,r,material,surface=worldSurface,sun=-1) {
   if(p[2]<nearPlane&&q[2]<nearPlane&&r[2]<nearPlane) return;
   if(p[2]>=nearPlane&&q[2]>=nearPlane&&r[2]>=nearPlane) {
-    triangleImage(imagePoint(p),imagePoint(q),imagePoint(r),material,surface);
+    triangleImage(imagePoint(p),imagePoint(q),imagePoint(r),material,surface,sun);
     return;
   }
   const clipped=clipFace(p,q,r).map(imagePoint);
-  for(let i=2;i<clipped.length;i++) triangleImage(clipped[0],clipped[i-1],clipped[i],material,surface);
+  for(let i=2;i<clipped.length;i++) triangleImage(clipped[0],clipped[i-1],clipped[i],material,surface,sun);
 }
 
 function drawMesh(mesh) {
-  for(const [a,b,c,mat] of mesh) drawCameraFace(cameraVertex(a),cameraVertex(b),cameraVertex(c),textures[mat]);
+  const outside=activeLevel===2;
+  for(const [a,b,c,mat] of mesh) {
+    const sun=outside?moonOnFace(a,b,c):-1;
+    drawCameraFace(cameraVertex(a),cameraVertex(b),cameraVertex(c),textures[mat],worldSurface,sun);
+  }
 }
 
 function clearView() {
@@ -1234,6 +1249,7 @@ function burialArea(c0,r0,c1,r1,floor,theme) {
 burialArea(7,2,13,4,0,'landing');
 burialArea(6,4,8,6,0,'landing');
 burialArea(6,7,7,9,.08,'west');
+burialArea(5,7,5,8,.08,'west');
 burialArea(7,9,9,10,.08,'west');
 burialArea(9,10,9,11,.10,'west');
 burialArea(12,4,14,6,0,'annex');
@@ -1267,9 +1283,9 @@ burialArea(10,35,10,35,.47,'exit2');
 
 const graveyardGates=[[7,20],[10,25],[10,35]].map(([c,r],id)=>({id,c,r,x:(c+.5)*tileSize,z:r*tileSize+.19}));
 const graveyardPickups=[
-  {p:[18.40,7.65],gun:3},
+  {p:[18.40,7.65],gun:3}, {p:[5.45,8.48],gun:4},
   {p:[17.43,8.47],kind:'ammo'}, {p:[3.78,15.23],kind:'cache'},
-  {p:[16.45,15.54],kind:'ammo'}, {p:[8.75,18.62],kind:'health'},
+  {p:[16.45,15.54],kind:'cache'}, {p:[8.75,18.62],kind:'health'},
   {p:[11.60,23.68],kind:'health'}, {p:[12.36,23.25],kind:'ammo'},
   {p:[7.35,29.16],kind:'health'}, {p:[13.7,31.92],kind:'health'},
   {p:[7.62,32.40],kind:'ammo'}, {p:[13.5,28.76],kind:'ammo'},
@@ -1533,7 +1549,7 @@ function makeGraveyard() {
     grave(c,r,i+37);
     if(i%4===0) groundCover(mesh,c*tileSize,-.31,r*tileSize,i*49);
   }
-  for(const [c,r,h] of [[5.84,4.39,6.9],[11.85,5.01,7.2],[5.32,7.38,5.9],[8.82,7.83,6.7],[15.52,5.33,5.9],
+  for(const [c,r,h] of [[5.84,4.39,6.9],[11.85,5.01,7.2],[4.76,7.36,5.9],[8.82,7.83,6.7],[15.52,5.33,5.9],
     [13.64,8.36,6.7],[10.72,8.62,7.4],[4.71,12.2,6.4],[9.72,13.58,7.3],[12.44,15.36,6.5],
     [7.86,16.34,5.9],[17.87,14.36,6.6],[5.29,18.06,7.35],[14.52,20.17,7.2],[8.45,24.71,6.3],
     [13.15,25.42,7.3],[5.25,27.86,7.9],[15.56,29.13,8.2],[6.9,34.43,6.7],[13.7,35.3,5.9],[3.5,37.1,8.3],[17.2,38.8,6.8]]) {
@@ -1596,13 +1612,13 @@ for(let x=0;x<horizonWidth;x++) {
     const t=clamp((y-11)/93,0,1), halo=Math.max(0,1-dist/49)**2;
     let color;
     if(y<101-skyline*.64-tree) {
-      color=[lerp(10,49,t),lerp(15,66,t),lerp(29,83,t)];
-      if(cloud>.52&&y>30) color=color.map((v,i)=>lerp(v,[72,84,104][i],Math.min(.29,(cloud-.52)*1.8)));
-      color=color.map((v,i)=>lerp(v,[123,155,175][i],halo*.32));
-      if(dist<6.4) color=cloud>.58?[129,156,174]:[180,199,209];
+      color=[lerp(4,28,t),lerp(9,41,t),lerp(20,59,t)];
+      if(cloud>.52&&y>30) color=color.map((v,i)=>lerp(v,[38,49,72][i],Math.min(.25,(cloud-.52)*1.6)));
+      color=color.map((v,i)=>lerp(v,[96,117,147][i],halo*.23));
+      if(dist<5.5) color=cloud>.58?[129,156,174]:[180,199,209];
       if(y<78&&hash(x,y)>.9992) color=[101,122,145];
-    } else if(y<102) color=y<98?[29,43,57]:[35,49,63];
-    else color=[35,48,56];
+    } else if(y<102) color=y<98?[14,23,36]:[18,29,42];
+    else color=[17,24,37];
     graveyardHorizon[y*horizonWidth+x]=rgb(...color);
   }
 }
@@ -1622,21 +1638,109 @@ function graveyardBackdrop() {
     }
   }
 }
+</script>
+<script>
+'use strict';
+
+// Parallel light from the moon drawn above the south entrance.
+const moonRay=[-.235,.408,.882], moonSide=[.966,0,.258], moonUp=[.105,.912,-.394];
+const shadowWidth=624,shadowHeight=468,shadowScale=6.66;
+const lanterns=[
+  {x:7.05*tileSize,y:.92,z:5.46*tileSize,radius:3.72,strength:.88},
+  {x:7.90*tileSize,y:1.28,z:19.95*tileSize,radius:3.65,strength:.87},
+  {x:12.72*tileSize,y:1.26,z:27.51*tileSize,radius:4.42,strength:.70},
+];
+
+function moonOnFace(a,b,c) {
+  const ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2];
+  const bx=c[0]-a[0],by=c[1]-a[1],bz=c[2]-a[2];
+  const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;
+  const length=Math.hypot(x,y,z);
+  if(length<1e-7) return 0;
+  // Props use two-sided faces. Light the outward-facing side visible to the player.
+  const orient=x*(camera.x-a[0])+y*(camera.y-a[1])+z*(camera.z-a[2])>=0?1:-1;
+  return Math.max(0,(x*moonRay[0]+y*moonRay[1]+z*moonRay[2])*orient/length);
+}
+
+function moonPoint(x,y,z) {
+  return [(x*moonSide[0]+z*moonSide[2]+14)*shadowScale,(x*moonUp[0]+y*moonUp[1]+z*moonUp[2]+50)*shadowScale,
+    x*moonRay[0]+y*moonRay[1]+z*moonRay[2]];
+}
+function bakeMoonShadows() {
+  const depth=new Float32Array(shadowWidth*shadowHeight);
+  depth.fill(-Infinity);
+  for(const {mesh} of graveyardChunks.values()) for(const [p,q,r] of mesh) {
+    const a=moonPoint(...p),b=moonPoint(...q),c=moonPoint(...r);
+    const bx=b[0]-a[0],by=b[1]-a[1],cx=c[0]-a[0],cy=c[1]-a[1];
+    const area=bx*cy-by*cx;
+    if(Math.abs(area)<.0001) continue;
+    const x0=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),x1=Math.min(shadowWidth-1,Math.ceil(Math.max(a[0],b[0],c[0])));
+    const y0=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),y1=Math.min(shadowHeight-1,Math.ceil(Math.max(a[1],b[1],c[1])));
+    const db=b[2]-a[2],dc=c[2]-a[2];
+    for(let y=y0;y<=y1;y++) {
+      const dy=y+.5-a[1];
+      for(let x=x0;x<=x1;x++) {
+        const dx=x+.5-a[0],u=(dx*cy-dy*cx)/area,v=(bx*dy-by*dx)/area;
+        if(u<0||v<0||u+v>1) continue;
+        const i=y*shadowWidth+x;
+        depth[i]=Math.max(depth[i],a[2]+u*db+v*dc);
+      }
+    }
+  }
+  return depth;
+}
+let moonShadows;
+function moonVisible(x,y,z) {
+  const [u,v,d]=moonPoint(x,y,z);
+  const i=Math.floor(u-.5),j=Math.floor(v-.5);
+  if(i<0||j<0||i>=shadowWidth-1||j>=shadowHeight-1) return 1;
+  const at=j*shadowWidth+i,du=u-i-.5,dv=v-j-.5,bias=d+.23;
+  return lerp(lerp(Number(bias>=moonShadows[at]),Number(bias>=moonShadows[at+1]),du),
+    lerp(Number(bias>=moonShadows[at+shadowWidth]),Number(bias>=moonShadows[at+shadowWidth+1]),du),dv);
+}
+
+function drawGraveyardLanterns(mesh) {
+  for(const {x,y,z} of lanterns) {
+    const floor=floorAt(x,z);
+    cuboid(mesh,x-.075,floor,z-.078,x+.077,y-.10,z+.078,'ironwork',.12);
+    cuboid(mesh,x-.16,y-.19,z-.15,x+.16,y-.103,z+.15,'tideBronze',.19);
+    jewel(mesh,x,y,z,.105,.154,'flameHeart',.79,.29);
+    jewel(mesh,x,y+.185,z,.16,.084,'ironwork',.79,.26);
+  }
+}
 function gradeGraveyard() {
+  moonShadows??=bakeMoonShadows();
+  const lights=lanterns.filter(lamp=>Math.hypot(lamp.x-camera.x,lamp.z-camera.z)<21);
+  const flash=game.arcFlash;
+  const pulse=flash?clamp(1-(game.clock-flash.at)/.22,0,1)**2*flash.strength:0;
   for(let y=0;y<H;y++) {
-    const rise=camera.sp+(H*.5-y-.5)/focal*camera.cp;
+    const ray=(H*.5-y-.5)/focal;
+    const rise=camera.sp+ray*camera.cp,forward=camera.cp-ray*camera.sp;
     for(let x=0;x<W;x++) {
       const i=y*W+x,depth=zb[i];
       if(!depth) continue;
-      const d=1/depth,e=worldEmission[i],worldY=camera.y+d*rise;
-      const low=clamp((1.12-worldY)*.9,0,1);
-      const drift=.76+.24*Math.sin(camera.z*.33+x*.058+game.clock*.31);
-      const distance=clamp((d-5.2)*.018,0,.73);
-      const fog=Math.min(.88,distance+low*clamp((d-2.5)*.023,0,.35)*drift)*(1-e*.84);
-      const fill=lerp(.88+low*.1-.10*clamp((worldY-1.4)*.32,0,1),1,e);
+      const d=1/depth,e=worldEmission[i],worldY=camera.y+d*rise,front=d*forward;
+      const side=(x+.5-W*.5)*d/focal;
+      const worldX=camera.x+camera.cy*side+camera.sy*front,worldZ=camera.z-camera.sy*side+camera.cy*front;
+      const low=clamp((.97-worldY)*.92,0,1);
+      const facing=worldMoon[i];
+      const lit=facing>.002?Math.sqrt(facing)*moonVisible(worldX,worldY,worldZ):0;
+      const ambient=.30+low*.08*clamp(1-d/9,0,1);
+      let warm=0;
+      for(const lamp of lights) {
+        const ratio=((worldX-lamp.x)**2+(worldY-lamp.y)**2+(worldZ-lamp.z)**2)/(lamp.radius*lamp.radius);
+        warm+=Math.max(0,1-ratio)**2*lamp.strength;
+      }
+      const electric=pulse?Math.max(0,1-((worldX-flash.x)**2+(worldY-flash.y)**2+(worldZ-flash.z)**2)/flash.radius**2)*pulse:0;
+      const drift=.82+.18*Math.sin(camera.z*.22+x*.042+game.clock*.25);
+      const fog=Math.min(.69,clamp((d-6)*.011,0,.56)+low*clamp((d-3)*.013,0,.33)*drift)*(1-e*.87);
       const color=pix[i];
-      pix[i]=rgb(lerp((color&255)*fill,44+low*8,fog),lerp((color>>>8&255)*fill,62+low*7,fog),
-        lerp((color>>>16&255)*fill,77+low*10,fog));
+      const fill=lerp(ambient,1,e),moon=lit*(1-e);
+      const red=(color&255)*(fill+moon*.55)+warm*76+electric*32;
+      const green=(color>>>8&255)*(fill+moon*.70)+warm*47+electric*65;
+      const blue=(color>>>16&255)*(fill+moon*.86)+warm*20+electric*83;
+      pix[i]=rgb(clamp(lerp(red,18+low*6,fog),0,255),
+        clamp(lerp(green,27+low*8,fog),0,255),clamp(lerp(blue,41+low*12,fog),0,255));
     }
   }
 }
@@ -1649,6 +1753,7 @@ const weapons = [
   { id:'shatter', name:'Splinter Double Barrel', capacity:2, reserve:32, starter:16, cooldown:.77, range:13, damage:17, rays:9, spread:.135, recoil:1.65, recovery:3.6, reload:1.28, seat:.49, color:'#ffab68', trace:'#ffe0ac', flash:.14 },
   { id:'tide', name:'Nighttide SMG', capacity:22, reserve:198, starter:132, cooldown:.096, range:20, damage:16, rays:1, spread:.024, recoil:.57, recovery:6.2, reload:1.16, seat:.78, automatic:true, color:'#a8eee2', trace:'#c2fff1', flash:.059 },
   { id:'arc', name:'Gravewire Projector', capacity:4, reserve:34, starter:17, cooldown:.49, range:23, damage:91, rays:1, spread:0, recoil:.76, recovery:4.6, reload:1.41, seat:1.04, color:'#a5f7ff', trace:'#d2feff', flash:.16 },
+  { id:'flail', name:'Silver Chain Flail', capacity:0, reserve:0, starter:0, recoil:.86, recovery:4.9, color:'#d1e1ed' },
 ];
 const armory=()=>weapons.map((weapon,i)=>({owned:i===0,loaded:i===0?weapon.capacity:0,stash:i===0?weapon.starter:0,
   ...(i===0?{cocked:true}:{})}));
@@ -1668,7 +1773,8 @@ function findGun(index) {
 
 function selectGun(index) {
   if(!game.guns[index]?.owned||index===game.selected) return;
-  game.reload=null;
+  cancelAttack();
+  game.reload=null;game.flailSwing=null;
   game.selected=index;
   game.switching=.28;
   game.recoil=0;
@@ -1691,6 +1797,7 @@ function tryReload() {
   const bow=gun.id==='crossbow', empty=supply.loaded===0;
   const total=scatter?gun.reload-(2-count)*.23:gun.automatic&&!empty?1.02:gun.reload;
   const seat=gun.automatic&&!empty?.73:gun.seat;
+  game.arcCharge=null;
   game.reload={weapon:game.selected,time:bow&&supply.cocked?.56:0,remaining:count,initial:supply.loaded,empty,
     total,next:seat,step:scatter?.23:0};
   game.recoil=0;
@@ -1704,6 +1811,14 @@ function updateGun(dt) {
   game.switching=Math.max(0,game.switching-dt);
   game.recoil=Math.max(0,game.recoil-dt*currentGun().recovery);
   game.bloom=Math.max(0,game.bloom-dt*(game.held?1.08:2.45));
+  if(game.arcCharge!==null) {
+    const before=game.arcCharge;
+    game.arcCharge=Math.min(arcChargeTime,game.arcCharge+dt);
+    for(const [threshold,note] of [[.28,442],[.62,663],[arcChargeTime,999]]) {
+      if(before<threshold&&game.arcCharge>=threshold) ping(note,.036,.19,0,1.26);
+    }
+  }
+  tickFlail(dt);
   if(!game.reload) return;
   const load=game.reload, supply=game.guns[load.weapon], gun=currentGun(), before=load.time;
   load.time+=dt;
@@ -1736,49 +1851,34 @@ function registerHit(gun) {
   ping(gun.automatic?990:gun.id==='shatter'?530:660,.026,.12,0,.78);
 }
 
-function fireArc(gun) {
-  const {x,yaw,z,eye,pitch}=player;
-  const dx=Math.sin(yaw)*Math.cos(pitch),dz=Math.cos(yaw)*Math.cos(pitch),dy=Math.sin(pitch);
-  const hit=castImpact(x,eye,z,dx,dy,dz,gun.range);
-  const muzzle=[x+dx*.68+Math.cos(yaw)*.17,eye+dy*.68-.09,z+dz*.68-Math.sin(yaw)*.17];
-  const time=game.clock;
-  const connect=(start,end,tint)=>{
-    game.arcs.push({points:arcPath(start,end,game.fired+game.arcs.length),color:tint,until:time+.28});
-  };
-  connect(muzzle,[hit.x,hit.y,hit.z],gun.trace);
-  puff(358,.24,.22);ping(161,.083,.24,0,2.83);puff(2310,.10,.19,.02);
-  game.pattern=0;game.arcLinks=0;
-  if(!hit.target) {
-    if(hit.wall) burst(hit.x,hit.y,hit.z,gun.color,time*73,12,.89);
-    return;
-  }
-  impactTarget(hit.target,gun.damage,1.2,hit.x,hit.y,hit.z,gun);
-  registerHit(gun);
-  // The projected beam needs a direct hit. A charged enemy can reach two more in sight.
-  if(hit.target.kind==='sealNode') return;
-  const struck=new Set([hit.target]);
-  let source=hit.target;
-  for(const damage of [51,33]) {
-    const from=[source.x,enemyHeight(source),source.z];
-    let next=null,nearest=6.2;
-    for(const enemy of alive()) {
-      if(struck.has(enemy)) continue;
-      const distance=Math.hypot(enemy.x-from[0],enemy.z-from[2]);
-      if(distance>=nearest||!freeLine(...from,enemy.x,enemyHeight(enemy),enemy.z)) continue;
-      nearest=distance;next=enemy;
-    }
-    if(!next) break;
-    const to=[next.x,enemyHeight(next),next.z];
-    connect(from,to,'#8bf7ef');
-    impactEnemy(next,damage,.84,...to,gun);
-    ping(425+game.arcLinks*190,.037,.20,.03*(game.arcLinks+1),1.13);
-    struck.add(next);source=next;game.arcLinks++;
-  }
+function cancelAttack() {
+  game.held=false;
+  game.attackSource=null;
+  game.arcCharge=null;
+  game.flailQueue=0;
 }
-function fire() {
-  if(game.mode!=='play'||game.cooldown>0||game.switching>.04) return;
+function beginAttack(source) {
+  if(game.mode!=='play'||game.attackSource!==null) return;
+  game.attackSource=source;
+  game.held=true;
+  const gun=currentGun();
+  if(gun.id==='arc'&&currentSupply().loaded&&game.cooldown<=0&&game.switching<=.04&&!game.reload) {
+    game.arcCharge=0;
+    ping(220,.031,.24,0,1.42);
+  } else if(gun.id!=='arc'||!currentSupply().loaded) fire();
+}
+function endAttack(source,cancel=false) {
+  if(game.attackSource!==source) return;
+  const charged=game.arcCharge!==null;
+  const t=arcChargeFraction();
+  game.held=false;game.attackSource=null;game.arcCharge=null;
+  if(charged&&!cancel) fire(t<.30?0:t);
+}
+function fire(charge=0) {
+  if(game.mode!=='play'||game.switching>.04) return;
   const gun=currentGun(), supply=currentSupply();
-  if(game.reload) return;
+  if(gun.id==='flail') {beginFlail();return;}
+  if(game.cooldown>0||game.reload) return;
   if(!supply.loaded) {
     if(supply.stash) tryReload();
     else if(game.clock-game.dryAt>.27) {game.dryAt=game.clock;puff(1020,.12,.08);addNotice('OUT OF AMMO');}
@@ -1786,12 +1886,12 @@ function fire() {
   }
   supply.loaded--;
   game.fired++;
-  game.cooldown=gun.cooldown;
+  game.cooldown=gun.cooldown+charge*.18;
   game.shotTime=game.clock;
   game.shotGun=game.selected;
-  game.recoil=gun.recoil;
+  game.recoil=gun.recoil*(1+charge*.48);
   game.tracers=[];game.arcLinks=0;
-  if(gun.id==='arc') {fireArc(gun);return;}
+  if(gun.id==='arc') {dischargeArc(gun,charge);return;}
   if(gun.id==='crossbow') {
     supply.cocked=false;
     puff(970,.15,.11);ping(292,.086,.22,0,.52);puff(310,.11,.15,.03);
@@ -1843,6 +1943,7 @@ const viewMaterials={
   gunBlue:[72,102,114],gunBlueEdge:[107,143,150],gunHide:[75,55,48],gunCloth:[53,48,62],
   gunLeather:[108,78,62],gunCord:[205,170,113],gunRed:[148,64,47],gunWhite:[251,229,173],
   muzzleGold:[254,157,65],muzzleCream:[255,222,141],
+  flailSteel:[169,184,204],flailEdge:[221,231,251],flailDark:[97,113,138],
 };
 for(const [name,base] of Object.entries(viewMaterials)) {
   const kind=name==='gunWood'||name==='gunGrain'?'wood':name==='gunBlue'||name==='gunGray'?'metal':'flat';
@@ -2117,6 +2218,7 @@ function tideView(mesh,load,age) {
 }
 
 function arcView(mesh,load,supply,age) {
+  const charge=arcChargeFraction();
   vgLoft(mesh,[[-.42,-.10,.10,-.12,.043,.032],[-.16,-.11,.11,-.10,.073,.033],
     [.28,-.119,.119,-.10,.089,.035],[.48,-.106,.106,-.068,.068,.025]],'glassTeal');
   vgBox(mesh,-.061,-.23,-.22,.071,-.105,-.075,'gunHide',.018);
@@ -2134,14 +2236,87 @@ function arcView(mesh,load,supply,age) {
   vgBox(mesh,-.011,.123,.389,.011,.151,.411,'shock',.004);
   for(const side of [-1,1]) {
     const swing=age<.16?.024*Math.cos(age*56)*(1-age/.16):0;
-    const x=side*(.150+swing);
+    const x=side*(.150+swing+charge*.041);
     vgBox(mesh,x-.038,-.063,.38,x+.038,.063,.68,'shellWhite',.017);
     vgBox(mesh,x-.045,-.077,.60,x+.045,.077,.76,'regentGold',.016);
-    vgRod(mesh,[x,0,.755],[side*.086,0,.806],.065,.039,age<.12?'shockWhite':'shock',6);
+    vgRod(mesh,[x,0,.755],[side*.086,0,.806],.065,.039,age<.12||charge>=.89?'shockWhite':'shock',6);
     vgBox(mesh,x-.033,.067,.513,x+.033,.080,.675,'glassTeal',.006);
     vgBox(mesh,x-.019,.079,.532,x+.019,.086,.634,'shock',.005);
     if(age<.16) vgRod(mesh,[x,0,.784],[side*.021,.015,.953],.045*(1-age/.16),.003,'shockWhite',4);
   }
+  if(charge>.16) {
+    const spread=.115+charge*.095;
+    const points=[[-spread,0,.795],[-.063,.024*Math.sin(game.clock*39),.825],
+      [.008,.038*Math.cos(game.clock*47),.852],[.071,-.032*Math.sin(game.clock*28),.811],[spread,0,.795]];
+    for(let i=1;i<points.length;i++) {
+      vgRod(mesh,points[i-1],points[i],.003+charge*.008,.003+charge*.009,i%2?'shockWhite':'shock',4);
+    }
+  }
+}
+
+function flailLink(mesh,a,b,otherWay,scale) {
+  const d=b.map((value,i)=>value-a[i]),distance=Math.hypot(...d);
+  if(distance<.01) return;
+  const forward=d.map(value=>value/distance);
+  const rightLength=Math.hypot(forward[0],forward[2]);
+  const right=rightLength>.04?[forward[2]/rightLength,0,-forward[0]/rightLength]:[1,0,0];
+  const side=otherWay?[forward[1]*right[2],forward[2]*right[0]-forward[0]*right[2],-forward[1]*right[0]]:right;
+  const middle=a.map((value,i)=>(value+b[i])*.5);
+  const edge=(index,inner)=>{
+    const t=index*Math.PI/3;
+    const tall=(distance*.68-(inner?.009*scale:0))*Math.cos(t);
+    const wide=(inner?.015:.028)*scale*Math.sin(t);
+    return middle.map((value,i)=>value+forward[i]*tall+side[i]*wide);
+  };
+  for(let i=0;i<6;i++) {
+    const j=(i+1)%6;
+    vgQuad(mesh,edge(i,false),edge(j,false),edge(j,true),edge(i,true),i<3?'flailEdge':'flailDark');
+  }
+}
+function flailModel(mesh,grip,hook,head,sag=0,scale=1) {
+  vgRod(mesh,grip,hook,.042*scale,.035*scale,'gunHide',7);
+  for(const [from,to] of [[0,.14],[.73,.84],[.93,1]]) {
+    vgRod(mesh,poseBetween(grip,hook,from),poseBetween(grip,hook,to),.055*scale,.052*scale,'flailDark',7);
+  }
+  const point=t=>hook.map((v,i)=>lerp(v,head[i],t)-(i===1?Math.sin(Math.PI*t)*sag:0));
+  for(let i=0;i<8;i++) flailLink(mesh,point(i/8),point((i+1)/8),i%2===1,scale);
+
+  const offset=(x,y,z)=>[head[0]+x*scale,head[1]+y*scale,head[2]+z*scale];
+  vgRod(mesh,offset(0,-.105,0),offset(0,.105,0),.115*scale,.116*scale,'flailSteel',8);
+  vgRod(mesh,offset(0,-.031,0),offset(0,.035,0),.128*scale,.131*scale,'flailDark',8);
+  for(let i=0;i<6;i++) {
+    const a=i*Math.PI/3+.25,dx=Math.sin(a),dz=Math.cos(a);
+    vgRod(mesh,offset(dx*.102,0,dz*.102),offset(dx*.188,.008,dz*.188),.041*scale,.006*scale,'flailEdge',4);
+  }
+  vgRod(mesh,offset(0,.088,0),offset(0,.165,0),.068*scale,.018*scale,'flailEdge',6);
+  vgRod(mesh,offset(0,-.095,0),offset(0,-.152,0),.071*scale,.022*scale,'flailSteel',6);
+}
+function flailView(mesh) {
+  const swing=game.flailSwing;
+  const walk=STILL?0:Math.sin(game.steps*sep)*clamp(Math.hypot(player.vx,player.vz)/4,0,1);
+  const idle=[.54,-.194,1.13];
+  const age=swing?.time??1;
+  let hand=[.30,-.355,.62],hook=[.31,-.231,.86],head=idle,sag=.122;
+  if(swing?.index===2) {
+    head=posePath(age,[[0,idle],[.155,[.34,.074,.59]],[.248,[.049,-.084,1.59]],
+      [.345,[.010,-.069,2.28]],[.463,[.139,-.145,1.83]],[.64,idle]]);
+    hand=posePath(age,[[0,hand],[.158,[.27,-.232,.57]],[.307,[.128,-.395,.81]],[.64,hand]]);
+    hook=[hand[0]-.075,hand[1]+.154,hand[2]+.29];
+    sag=lerp(.13,.018,stepPose(age,.16,.337)*(1-stepPose(age,.36,.53)));
+  } else if(swing) {
+    const side=swing.index===0?1:-1;
+    head=posePath(age,[[0,idle],[.094,[side*.54,-.02,.73]],[.171,[side*.31,-.10,1.42]],
+      [.239,[-side*.15,-.135,1.51]],[.302,[-side*.69,-.212,.95]],[.45,idle]]);
+    hand=posePath(age,[[0,hand],[.105,[.27+side*.17,-.32,.60]],[.271,[.18-side*.38,-.39,.69]],[.43,hand]]);
+    hook=[hand[0]-side*.102,hand[1]+.136,hand[2]+.26];
+    sag=lerp(.125,.020,stepPose(age,.07,.145)*(1-stepPose(age,.28,.41)));
+  }
+  const bob=[walk*.015,walk*.009-game.switching*.94,0];
+  const shift=point=>point.map((value,i)=>value+bob[i]);
+  flailModel(mesh,shift(hand),shift(hook),shift(head),sag);
+  const palm=poseBetween(hand,hook,.31);
+  const wrist=[lerp(hand[0],.38,.36),-.55,.31];
+  supportHand(mesh,shift(palm),shift(wrist),-.36+hand[0]*.20);
 }
 function colorFace(a,b,c,material,light) {
   const u=b.map((v,i)=>v-a[i]),v=c.map((w,i)=>w-a[i]);
@@ -2168,7 +2343,7 @@ function drawWeapon() {
   const walk=STILL?0:Math.sin(game.steps*sep)*clamp(Math.hypot(player.vx,player.vz)/4,0,1);
   const impulse=age<.26?Math.exp(-age*gun.recovery*4.2)*gun.recoil:0;
   const r=load?stepPose(load.time,0,.23)*(1-stepPose(load.time,load.total-.26,load.total)):0;
-  const bow=gun.id==='crossbow', shotgun=gun.id==='shatter';
+  const bow=gun.id==='crossbow', shotgun=gun.id==='shatter', flail=gun.id==='flail', arc=gun.id==='arc';
   const pose=[(bow?.175:.242)+walk*.013-r*(shotgun?.050:.041),
     (bow?-.324:-.362)+walk*.009+r*(bow?.037:shotgun?.115:.155)+impulse*.020-game.switching*.92,
     (bow?.69:.76)-impulse*.065+r*(bow?0:shotgun?.114:.165)];
@@ -2177,15 +2352,16 @@ function drawWeapon() {
   const roll=(bow?-.047:-.075)+r*(shotgun?.29:bow?.20:.44)+walk*.014;
   if(bow) crossbowView(mesh,load,supply,age);
   else if(shotgun) scatterView(mesh,load,supply);
-  else if(gun.id==='arc') arcView(mesh,load,supply,age);
+  else if(arc) arcView(mesh,load,supply,age);
+  else if(flail) flailView(mesh);
   else tideView(mesh,load,age);
-  if(!bow&&gun.id!=='arc'&&!load&&age<gun.flash) {
+  if(!bow&&!arc&&!flail&&!load&&age<gun.flash) {
     const muzzle=shotgun?[chambers[supply.loaded%2===1?0:1],hinge[1]+.069,hinge[2]+.825]:[0,.030,.734];
     flashMesh(mesh,muzzle,(shotgun?1.40:.76)*(1-age/(gun.flash*1.32)));
   }
   weaponSurface.color.fill(0);weaponSurface.depth.fill(0);
-  const lit=activeLevel===2?clamp(.96+Math.max(0,.13-age)*1.7,.96,1.15):clamp(.88+pointLight(player.x,player.eye,player.z)*.39+Math.max(0,.10-age)*2.1,.92,1.23);
-  const transform=p=>rotatePart(p,pitch,yaw,roll).map((v,i)=>v+pose[i]);
+  const lit=activeLevel===2?clamp(.66+Math.max(0,.14-age)*2.0+(arc?arcChargeFraction()*.29:0),.66,1.08):clamp(.88+pointLight(player.x,player.eye,player.z)*.39+Math.max(0,.10-age)*2.1,.92,1.23);
+  const transform=flail?p=>p:p=>rotatePart(p,pitch,yaw,roll).map((v,i)=>v+pose[i]);
   for(const [a,b,c,material] of mesh) colorFace(transform(a),transform(b),transform(c),material,lit);
   for(let y=H*.46|0;y<H-1;y++) for(let x=1;x<W-1;x++) {
     const i=y*W+x,d=weaponSurface.depth;
@@ -2398,7 +2574,7 @@ function enemyMesh(mesh,e) {
 function pickupMesh(mesh,item,spin) {
   const {x,z}=item, floor=floorAt(x,z);
   const y=item.y+(item.gun!==undefined&&!STILL?.055*Math.sin(game.clock*3+x):0);
-  const color=item.gun===3?'shock':item.gun===2||item.kind==='health'?'aqua':item.kind==='cache'?'frost':'seal';
+  const color=item.gun===4?'moonGlass':item.gun===3?'shock':item.gun===2||item.kind==='health'?'aqua':item.kind==='cache'?'frost':'seal';
   const size=item.gun!==undefined?.66:.49;
   const inside=size-.10;
   const rim=(u,v)=>[x+u,floor+.025,z+v];
@@ -2424,6 +2600,10 @@ function pickupMesh(mesh,item,spin) {
         box(.79,.023,s*.082-.062,.87,.146,s*.082+.062,'bone');
       }
       box(-.31,-.27,-.10,-.21,-.06,.10,'oak');
+    } else if(item.gun===4) {
+      const model=[];
+      flailModel(model,[-.72,-.12,.00],[-.21,.10,.02],[.60,-.04,.045],.14,1.48);
+      for(const [a,b,c,material] of model) triangleTo(mesh,[p(...a),p(...b),p(...c)],material,.44);
     } else if(item.gun===3) {
       box(-.66,-.09,-.16,.42,.19,.16,'glassTeal',.32);
       box(-.37,-.35,-.082,-.22,-.06,.082,'tideBronze');
@@ -2476,6 +2656,7 @@ function drawActors() {
   for(const e of game.enemies) if(e.active||e.dead>0) enemyMesh(mesh,e);
   for(const b of game.bolts) jewel(mesh,b.x,b.y,b.z,.123*b.mass,.128*b.mass,b.color,spin);
   if(activeLevel===2) {
+    drawGraveyardLanterns(mesh);
     bindingMesh(mesh);
     if(game.doors[2]>.4) {
       const [x,z]=graveyardExit;
@@ -2665,13 +2846,18 @@ Object.assign(creatures,{kite:graveyardBalance.kite,prism:graveyardBalance.prism
 Object.assign(encounters,{
   graveyardLanding:[[10.95,11.72,'kite']],
   graveyardAnnex:[[17.35,7.25,'prism']],
-  graveyardCourt:[[10.33,12.33,'prism'],[8.16,18.64,'kite'],[10.64,19.37,'prism']],
-  graveyardPlots:[[5.27,15.61,'kite'],[14.95,15.36,'prism']],
+  graveyardCourt:[[10.33,12.33,'prism'],[8.78,12.16,'kite'],[13.67,11.96,'kite']],
+  graveyardWest:[[5.27,15.61,'kite'],[5.66,16.63,'prism'],[6.51,17.58,'kite']],
+  graveyardEast:[[14.95,15.36,'prism'],[13.61,16.65,'kite'],[14.31,17.57,'prism']],
+  graveyardNorth:[[8.16,18.64,'kite'],[10.64,19.37,'prism']],
+  graveyardRelief:[[12.37,18.54,'kite'],[6.77,19.57,'prism']],
   graveyardRegent:[[10.5,31.52,'regent']],
-  graveyardGuards:[[7.85,31.64,'kite'],[13.16,31.73,'prism']],
+  graveyardGuards:[[7.85,31.64,'kite'],[13.16,31.73,'prism'],[8.64,32.86,'kite']],
+  graveyardLastGuard:[[10.14,33.65,'prism']],
 });
 sideEncounters.add('graveyardAnnex');
-sideEncounters.add('graveyardPlots');
+sideEncounters.add('graveyardWest');
+sideEncounters.add('graveyardEast');
 const graveyardChapters={landing:'The Weeping Grounds',garden:'The Forgotten Graves',refuge2:'The Caretaker’s Crypt',
   regent:'The Hollow Pallbearer',exit2:'The North Gate'};
 const isGraveyardCreature=e=>e.kind==='kite'||e.kind==='prism'||e.kind==='regent';
@@ -2696,14 +2882,28 @@ function graveyardCheckpoint() {
 function progressGraveyard() {
   const r=player.z/tileSize,c=player.x/tileSize;
   if(game.stage==='landing'&&r>8.42) {
-    game.stage='garden';
+    game.stage='garden';game.wave=1;
     summon('graveyardCourt');
-    summon('graveyardPlots');
     addNotice('THE FORGOTTEN GRAVES',1.85);
   }
   if(game.stage==='garden') {
-    if(!alive().some(e=>!e.optional)) unlock(0);
-    if(tileAt(player.x,player.z).theme==='refuge2'&&r>22.15&&game.targets[0]) {
+    const tile=tileAt(player.x,player.z);
+    const patrol=r>13&&r<17.75?(tile.theme==='west'?'graveyardWest':tile.theme==='annex'?'graveyardEast':null):null;
+    if(patrol&&!game.graveyardPatrols.has(patrol)) {
+      game.graveyardPatrols.add(patrol);summon(patrol);
+      addNotice('MOVEMENT AMONG THE GRAVES',1.6);
+    }
+    if(game.wave===1&&r>17.78) {
+      game.wave=2;summon('graveyardNorth');
+      addNotice('THE NORTH WATCH RISES',1.8);
+    }
+    if(game.wave>=2&&!alive().some(e=>!e.optional)) {
+      if(game.wave===2) {
+        game.wave=3;summon('graveyardRelief');
+        addNotice('THE WATCH IS REINFORCED',1.6);
+      } else unlock(0);
+    }
+    if(tile.theme==='refuge2'&&r>22.15&&game.targets[0]) {
       game.stage='refuge2';
       graveyardCheckpoint();
     }
@@ -2792,6 +2992,7 @@ function updateGraveyardEnemy(e,dt) {
     const phase=e.hp<=spec.health*.39?3:e.hp<=spec.health*.68?2:1;
     if(phase>e.phase) {
       if(e.phase===1) summon('graveyardGuards');
+      if(phase===3) summon('graveyardLastGuard');
       e.phase=phase;
       burst(e.x,enemyHeight(e),e.z,'#f69ada',game.clock*209,28,1.15);
     }
@@ -2974,7 +3175,7 @@ function arcPath(start,end,seed,count=9) {
       lerp(start[2],end[2],f)-dx/length*swing];
   });
 }
-function drawArc(path,color,alpha) {
+function drawArc(path,color,alpha,strength=0) {
   ctx.globalAlpha=alpha;
   ctx.fillStyle=color;
   for(let i=1;i<path.length;i++) {
@@ -2982,19 +3183,175 @@ function drawArc(path,color,alpha) {
     for(let j=0;j<=16;j++) {
       const f=j/16,p=screenPoint(lerp(a[0],b[0],f),lerp(a[1],b[1],f),lerp(a[2],b[2],f));
       if(!p||p[0]<0||p[0]>=W||p[1]<0||p[1]>=H||zb[(p[1]|0)*W+(p[0]|0)]>p[2]+.021) continue;
-      ctx.fillRect(p[0]|0,p[1]|0,1,j%5?1:2);
+      ctx.fillRect(p[0]|0,p[1]|0,strength>.65&&j%3===0?2:1,j%5?1:2);
     }
   }
   ctx.globalAlpha=1;
 }
 function graveyardEffects() {
-  for(const shot of game.arcs) drawArc(shot.points,shot.color,clamp((shot.until-game.clock)*4,0,1));
+  for(const shot of game.arcs) drawArc(shot.points,shot.color,clamp((shot.until-game.clock)*5,0,1),shot.strength);
   const b=game.binding;
   if(b?.mode!=='cage') return;
   const boss=b.boss;
   if(b.nodes.length) {
     const node=b.nodes[Math.floor(game.clock*3)%b.nodes.length];
     drawArc(arcPath([node.x,node.y,node.z],[boss.x,enemyHeight(boss)+.56,boss.z],Math.floor(game.clock*14),11),'#f9a6dc',.61);
+  }
+}
+</script>
+<script>
+'use strict';
+
+const arcChargeTime=1.08;
+const arcChargeFraction=()=>game.arcCharge===null?0:clamp(game.arcCharge/arcChargeTime,0,1);
+
+function addArc(start,end,color,strength=.0) {
+  game.arcs.push({points:arcPath(start,end,game.fired+game.arcs.length,strength>.4?12:9),
+    color,strength,until:game.clock+lerp(.24,.49,strength)});
+}
+
+function arcCluster(center,radius,strength) {
+  const [x,y,z]=center;
+  const seed=game.fired;
+  for(let i=0;i<6+Math.round(strength*4);i++) {
+    const angle=(i*.618+hash(seed,4))*sep;
+    const extent=radius*lerp(.32,.86,hash(seed+i,21));
+    const tilt=lerp(-.27,.36,hash(i,seed));
+    const dx=Math.sin(angle)*Math.cos(tilt),dy=Math.sin(tilt),dz=Math.cos(angle)*Math.cos(tilt);
+    let length=extent;
+    for(let step=.20;step<extent;step+=.22) {
+      if(solidAt(x+dx*step,y+dy*step,z+dz*step)) {length=step-.07;break;}
+    }
+    if(length>.36) addArc(center,[x+dx*length,y+dy*length,z+dz*length],i%3?'#69dbff':'#ddfcff',strength);
+  }
+  burst(x,y,z,'#a7f3ff',game.clock*119,18+Math.round(strength*16),1+strength*.65);
+  game.arcFlash={x,y,z,radius:radius*.93,at:game.clock,strength};
+}
+
+function dischargeArc(gun,charge) {
+  const {x,yaw,z,eye,pitch}=player;
+  const dx=Math.sin(yaw)*Math.cos(pitch),dz=Math.cos(yaw)*Math.cos(pitch),dy=Math.sin(pitch);
+  const origin=[x,eye,z];
+  const hit=castImpact(...origin,dx,dy,dz,gun.range);
+  const muzzle=[x+dx*.68+Math.cos(yaw)*.17,eye+dy*.68-.09,z+dz*.68-Math.sin(yaw)*.17];
+  let target=hit.target;
+  let center=[hit.x,hit.y,hit.z];
+  const charged=charge>=.30;
+  const radius=charged?lerp(4.4,9.4,charge):0;
+  if(charged&&!target) {
+    let nearest=hit.distance+.1;
+    for(const enemy of alive()) {
+      const height=enemyHeight(enemy);
+      const ox=enemy.x-x,oy=height-eye,oz=enemy.z-z;
+      const depth=ox*dx+oy*dy+oz*dz;
+      if(depth<.25||depth>=nearest||Math.hypot(ox-dx*depth,oy-dy*depth,oz-dz*depth)>lerp(.72,2.2,charge)) continue;
+      if(!freeLine(...origin,enemy.x,height,enemy.z)) continue;
+      nearest=depth;target=enemy;center=[enemy.x,height,enemy.z];
+    }
+  }
+  addArc(muzzle,center,gun.trace,charge);
+  puff(358,.24+charge*.08,.22+charge*.17);ping(161,.083,.24+charge*.13,0,2.83);
+  puff(2310,.10,.19,.02);
+  game.pattern=0;
+  game.arcLast={charge,radius};
+  const originHit=target&&target.kind!=='sealNode'?[target.x,enemyHeight(target),target.z]:center;
+  if(target) impactTarget(target,Math.round(gun.damage*(1+charge*.88)),1.2+charge*1.45,...center,gun);
+  if(target?.kind==='sealNode') {
+    registerHit(gun);
+    return;
+  }
+  if(charged) {
+    arcCluster(originHit,radius,charge);
+    const targets=alive().flatMap(enemy=>{
+      if(enemy===target) return [];
+      const endpoint=[enemy.x,enemyHeight(enemy),enemy.z];
+      const distance=Math.hypot(...endpoint.map((v,i)=>v-originHit[i]));
+      return distance<radius&&freeLine(...originHit,...endpoint)?[{enemy,endpoint,distance}]:[];
+    }).sort((a,b)=>a.distance-b.distance);
+    for(const {enemy,endpoint,distance} of targets.slice(0,2+Math.round(charge*3))) {
+      addArc(originHit,endpoint,'#8ff6ff',charge);
+      impactEnemy(enemy,Math.round(lerp(36,104,charge)*(1-distance/radius*.50)),.68+charge,...endpoint,gun);
+      game.arcLinks++;
+    }
+    if(target||game.arcLinks) registerHit(gun);
+    return;
+  }
+  if(!target) {
+    if(hit.wall) burst(...center,gun.color,game.clock*73,12,.89);
+    return;
+  }
+  registerHit(gun);
+  const struck=new Set([target]);
+  let source=target;
+  for(const damage of [51,33]) {
+    const from=[source.x,enemyHeight(source),source.z];
+    let next=null,nearest=6.2;
+    for(const enemy of alive()) {
+      if(struck.has(enemy)) continue;
+      const distance=Math.hypot(enemy.x-from[0],enemy.z-from[2]);
+      if(distance>=nearest||!freeLine(...from,enemy.x,enemyHeight(enemy),enemy.z)) continue;
+      nearest=distance;next=enemy;
+    }
+    if(!next) break;
+    const to=[next.x,enemyHeight(next),next.z];
+    addArc(from,to,'#8bf7ef');
+    impactEnemy(next,damage,.84,...to,gun);
+    ping(425+game.arcLinks*190,.037,.20,.03*(game.arcLinks+1),1.13);
+    struck.add(next);source=next;game.arcLinks++;
+  }
+}
+
+const flailMoves=[
+  {name:'left',duration:.43,start:.105,end:.285,sweep:[1.12,-1.12],reach:3.36,damage:82},
+  {name:'right',duration:.45,start:.105,end:.288,sweep:[-1.14,1.14],reach:3.45,damage:93},
+  {name:'cast',duration:.64,start:.196,end:.364,sweep:[0,0],reach:5.18,damage:143},
+];
+function beginFlail() {
+  if(game.flailSwing) {
+    game.flailQueue=Math.min(2,game.flailQueue+1);
+    return;
+  }
+  const index=game.flailNext;
+  game.flailNext=(index+1)%flailMoves.length;
+  game.flailSwing={index,time:0,struck:new Set()};
+  game.shotTime=game.clock;game.shotGun=game.selected;game.fired++;
+  game.tracers=[];game.pattern=0;
+  puff(1740,.10,.21);ping(1050,.027,.17,0,.62);
+  puff(index===2?465:860,index===2?.26:.16,.23,index===2?.15:.075);
+}
+
+function tickFlail(dt) {
+  const swing=game.flailSwing;
+  if(!swing) return;
+  const move=flailMoves[swing.index],before=swing.time;
+  swing.time+=dt;
+  if(swing.time>=move.start&&before<=move.end) {
+    const u=clamp((swing.time-move.start)/(move.end-move.start),0,1);
+    const facing=player.yaw+lerp(...move.sweep,u);
+    const reach=move.reach*(swing.index===2?lerp(.57,1,ease(u)):.91+Math.sin(u*Math.PI)*.09);
+    const nodes=game.binding?.nodes??[];
+    const targets=[...alive(),...nodes];
+    const gun=currentGun();
+    for(const target of targets) {
+      if(swing.struck.has(target)) continue;
+      const crystal=target.kind==='sealNode';
+      const y=crystal?target.y:enemyHeight(target);
+      const dx=target.x-player.x,dz=target.z-player.z,d=Math.hypot(dx,dz);
+      const radius=creatures[target.kind].radius;
+      const turn=Math.atan2(dx,dz)-facing;
+      if(d>reach+radius*.48||Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)))>(swing.index===2?.21:.22)+Math.atan2(radius*.69,d)) continue;
+      if(Math.abs(y-(player.eye-.26+Math.tan(player.pitch*.69)*d))>1.18+radius*.40) continue;
+      if(!freeLine(player.x,player.eye,player.z,target.x,y,target.z)) continue;
+      if(!swing.struck.size) registerHit(gun);
+      swing.struck.add(target);
+      impactTarget(target,move.damage,swing.index===2?5.2:2.7,target.x,y,target.z,gun);
+      ping(crystal?1280:255,.058,.21,0,.61);puff(480,.19,.175);
+      if(crystal) break;
+    }
+  }
+  if(swing.time>=move.duration) {
+    game.flailSwing=null;
+    if(game.flailQueue>0) {game.flailQueue--;beginFlail();}
   }
 }
 </script>
@@ -3027,7 +3384,7 @@ const hud={root:byId('game-root'),overlay:byId('overlay'),title:byId('panel-titl
   primary:byId('primary'),secondary:byId('secondary'),results:byId('results'),hud:byId('hud'),marker:byId('item-marker'),threats:byId('threats'),
   chapter:byId('chapter'),objective:byId('objective'),boss:byId('boss-hud'),bossName:byId('boss-name'),bossFill:byId('boss-fill'),
   binding:byId('binding-hud'),bindingLabel:byId('binding-label'),bindingFill:byId('binding-fill'),
-  health:byId('health'),gun:byId('gun-name'),rounds:byId('rounds'),stock:byId('stock'),notice:byId('notice'),touch:byId('touch-hud')};
+  health:byId('health'),gun:byId('gun-name'),rounds:byId('rounds'),stock:byId('stock'),notice:byId('notice'),touch:byId('touch-hud'),touchFire:byId('touch-fire'),charge:byId('arc-charge')};
 const healthSegments=Array.from({length:10},()=>hud.health.appendChild(document.createElement('i')));
 const phaseMarks=Array.from(byId('boss-phase').children);
 const slots=weapons.map((gun,i)=>{
@@ -3082,7 +3439,7 @@ function ping(hz,volume,life,delay=0,slide=1) {
 function addNotice(message,seconds=1.75) { game.notice=message;game.noticeUntil=game.clock+seconds; }
 function clearHeld() {
   keys.clear();
-  game.held=false;
+  cancelAttack();
   touches.move=touches.look=null;
   jumpWanted=false;
 }
@@ -3093,13 +3450,15 @@ function reset(fromCheckpoint=false,level=activeLevel) {
   const owned=game.guns.map(g=>fromCheckpoint&&g.owned);
   activeLevel=level;
   hud.root.dataset.level=String(level);
+  hud.touchFire.hidden=level!==2;
   const graveyard=level===2;
   const doors=levelGates().map(({id})=>Number(graveyard?id===1||fromCheckpoint&&id===0:fromCheckpoint&&id<3));
   const stage=graveyard?(fromCheckpoint?'refuge2':'landing'):(fromCheckpoint?'refuge':'iron');
   Object.assign(game,{clock,elapsed:0,health:100,steps:0,stage,wave:0,delay:0,
     doors,targets:[...doors],guns:armory(),selected:0,bloom:0,pattern:0,hitStrength:0,
     reload:null,cooldown:0,switching:0,shotTime:-99,shotGun:-1,dryAt:-99,recoil:0,hitTime:-99,damage:0,immune:0,
-    held:false,fired:0,hits:0,killed:0,enemies:[],bolts:[],arrows:[],motes:[],tracers:[],arcs:[],arcLinks:0,binding:null,
+    held:false,fired:0,hits:0,killed:0,enemies:[],bolts:[],arrows:[],motes:[],tracers:[],arcs:[],arcLinks:0,arcCharge:null,arcLast:null,arcFlash:null,binding:null,
+    attackSource:null,flailSwing:null,flailNext:0,flailQueue:0,graveyardPatrols:new Set(),
     checkpoint:fromCheckpoint,checkpointStats:stats,notice:'',noticeUntil:0,...stats});
   game.pickups=(graveyard?graveyardPickups:initialPickups).map(item=>{
     const [x,z]=at(...item.p);
@@ -3295,7 +3654,7 @@ function collectNearby() {
     } else {
       for(let i=0;i<weapons.length;i++) if(game.guns[i].owned) {
         const supply=game.guns[i], gun=weapons[i];
-        supply.stash=Math.min(gun.reserve,supply.stash+[18,12,77,14][i]*(item.kind==='cache'?2:1));
+        supply.stash=Math.min(gun.reserve,supply.stash+[18,12,77,14,0][i]*(item.kind==='cache'?2:1));
       }
       if(item.kind==='cache') game.health=Math.min(100,game.health+28);
       addNotice(item.kind==='cache'?'SUPPLY CACHE':'AMMO');
@@ -3418,10 +3777,17 @@ function syncHud() {
   }
   const notice=game.reload?'RELOADING':game.clock<game.noticeUntil?game.notice:'';
   const supply=currentSupply(), gun=currentGun(), target=objective();
+  const flail=gun.id==='flail';
+  hud.charge.hidden=game.arcCharge===null;
+  if(game.arcCharge!==null) {
+    const amount=arcChargeFraction();
+    hud.charge.firstElementChild.style.width=amount*100+'%';
+    hud.charge.classList.toggle('charged',amount>=1);
+  }
   const threats=['iron','forge','sluice','ossuary','garden','landing'].includes(game.stage)?alive().filter(e=>!e.optional).length:0;
   const tile=tileAt(player.x,player.z);
   const chapter=tile.theme==='archive'?'Records Archive':chapters[game.stage];
-  const signature=JSON.stringify([activeLevel,chapter,target,threats,game.health,game.selected,supply.loaded,supply.stash,supply.cocked,boss?.hp,boss?.phase,notice,
+  const signature=JSON.stringify([activeLevel,chapter,target,threats,game.health,game.selected,supply.loaded,supply.stash,supply.cocked,boss?.hp,boss?.phase,notice,game.flailNext,
     game.guns.map(g=>g.owned)]);
   if(lastHud===signature) return;
   lastHud=signature;
@@ -3435,11 +3801,12 @@ function syncHud() {
   hud.gun.textContent=gun.name;
   if(hud.rounds.dataset.gun!==gun.id) {
     hud.rounds.dataset.gun=gun.id;
-    hud.rounds.replaceChildren(...Array.from({length:gun.capacity},()=>document.createElement('i')));
+    hud.rounds.replaceChildren(...Array.from({length:flail?3:gun.capacity},()=>document.createElement('i')));
   }
-  Array.from(hud.rounds.children).forEach((round,i)=>round.classList.toggle('loaded',i<supply.loaded));
-  hud.rounds.title=gun.id==='crossbow'?(supply.loaded?'Bolt Ready':supply.cocked?'Cocked':'Uncocked'):`${supply.loaded} Loaded`;
+  Array.from(hud.rounds.children).forEach((round,i)=>round.classList.toggle('loaded',flail?i===game.flailNext:i<supply.loaded));
+  hud.rounds.title=flail?'Combo · Left, Right, Forward':gun.id==='crossbow'?(supply.loaded?'Bolt Ready':supply.cocked?'Cocked':'Uncocked'):`${supply.loaded} Loaded`;
   hud.stock.textContent=`+${supply.stash}`;
+  hud.stock.hidden=flail;
   hud.notice.classList.toggle('reload',Boolean(game.reload));
   hud.notice.textContent=notice;
   hud.boss.hidden=!boss;
@@ -3447,7 +3814,7 @@ function syncHud() {
   hud.bossFill.style.width=(boss?boss.hp/creatures[boss.kind].health*100:0)+'%';
   phaseMarks.forEach((mark,i)=>mark.classList.toggle('active',i<(boss?.phase||0)));
   slots.forEach((slot,i)=>{
-    slot.hidden=activeLevel===1&&i===3;
+    slot.hidden=activeLevel===1&&i>=3;
     slot.className='slot'+(i===game.selected?' active':'')+(game.guns[i].owned?'':' locked');
   });
 }
@@ -3627,7 +3994,7 @@ function markPickup() {
   if(!closest) return;
   const {item,p}=closest;
   hud.marker.textContent=item.gun!==undefined?weapons[item.gun].name:item.kind==='health'?'Medkit':item.kind==='cache'?'Supply Cache':'Ammo';
-  hud.marker.classList.toggle('cool',item.gun===2||item.gun===3||item.kind==='health'||item.kind==='cache');
+  hud.marker.classList.toggle('cool',item.gun>=2||item.kind==='health'||item.kind==='cache');
   hud.marker.style.left=p[0]/W*100+'%';
   hud.marker.style.top=p[1]/H*100+'%';
 }
@@ -3646,13 +4013,14 @@ function render() {
   ctx.putImageData(image,0,0);
   if(!graveyard) lampAtmosphere();
   for(const item of game.pickups) if(!item.taken) {
-    glow(item.x,item.y,item.z,item.gun===3?'#95f6ff':item.gun===2||item.kind==='health'?'#a4e3c5':'#f3b86e',.49,.34);
+    glow(item.x,item.y,item.z,item.gun===4?'#dce8fa':item.gun===3?'#95f6ff':item.gun===2||item.kind==='health'?'#a4e3c5':'#f3b86e',.49,.34);
   }
   for(const p of game.bolts) {
     const tint={aqua:'#91dfc9',core:'#e6a0e9',prismPink:'#ff8aca',prismGold:'#f7d68d'};
     glow(p.x,p.y,p.z,tint[p.color]??'#f6956e',.28*p.mass,.46);
   }
   if(graveyard) {
+    for(const lamp of lanterns) glow(lamp.x,lamp.y,lamp.z,'#e69a51',.30,.39,1.14);
     if(game.doors[2]>.6) glow(graveyardExit[0],2.31,graveyardExit[1]+.18,'#a4f2f7',.76,.50);
     graveyardEffects();
   } else if(game.doors[4]>.6) glow(exitPoint[0],1.87,exitPoint[1]+.22,'#a4efba',.76,.46);
@@ -3699,7 +4067,7 @@ canvas.addEventListener('pointerdown',event=>{
     else if(x<W*.46&&!touches.move) touches.move={id:event.pointerId,startX:x,startY:y,x,y};
     else if(!touches.look) touches.look={id:event.pointerId,x,y,travel:0};
   } else if(event.button===0) {
-    game.held=true;fire();
+    beginAttack('mouse');
   }
 });
 canvas.addEventListener('pointermove',event=>{
@@ -3719,11 +4087,19 @@ function release(event) {
       if(touches.look.travel<5&&event.type==='pointerup') fire();
       touches.look=null;
     }
-  } else if(event.button===0||event.type==='pointercancel') game.held=false;
+  } else if(event.button===0||event.type==='pointercancel') endAttack('mouse',event.type==='pointercancel');
 }
 addEventListener('pointerup',release);
 addEventListener('pointercancel',release);
 addEventListener('blur',()=>{clearHeld();if(game.mode==='play') setMode('pause');});
+hud.touchFire.addEventListener('pointerdown',event=>{
+  if(event.pointerType!=='touch'||game.mode!=='play') return;
+  event.preventDefault();
+  hud.touchFire.setPointerCapture(event.pointerId);
+  beginAttack(event.pointerId);
+});
+hud.touchFire.addEventListener('pointerup',event=>endAttack(event.pointerId));
+hud.touchFire.addEventListener('pointercancel',event=>endAttack(event.pointerId,true));
 byId('touch-reload').addEventListener('click',tryReload);
 byId('touch-next').addEventListener('click',()=>cycleGun(1));
 byId('touch-menu').addEventListener('click',()=>setMode('pause'));
@@ -3746,10 +4122,10 @@ addEventListener('keydown',event=>{
   if(movement.has(k)) {event.preventDefault();keys.add(k);}
   else if(k==='Space'&&!event.repeat) {event.preventDefault();jumpWanted=true;}
   else if(k==='KeyR'&&!event.repeat) tryReload();
-  else if(k==='Enter'&&!event.repeat) {event.preventDefault();game.held=true;fire();}
-  else if(/^Digit[1-4]$/.test(k)&&!event.repeat) selectGun(Number(k.at(-1))-1);
+  else if(k==='Enter'&&!event.repeat) {event.preventDefault();beginAttack('keyboard');}
+  else if(/^Digit[1-5]$/.test(k)&&!event.repeat) selectGun(Number(k.at(-1))-1);
 });
-addEventListener('keyup',event=>{keys.delete(event.code);if(event.code==='Enter') game.held=false;});
+addEventListener('keyup',event=>{keys.delete(event.code);if(event.code==='Enter') endAttack('keyboard');});
 
 if(new URLSearchParams(location.search).get('level')==='2') startGraveyard();else reset();
 setMode('title');render();
@@ -3771,6 +4147,9 @@ window.render_game_to_text=()=>JSON.stringify({mode:game.mode,level:activeLevel,
   current:currentGun().id,reload:game.reload?+game.reload.time.toFixed(3):null,
   binding:game.binding?{mode:game.binding.mode,x:game.binding.x,z:game.binding.z,left:+game.binding.left.toFixed(2),jumps:game.binding.jumps,
     nodes:game.binding.nodes.map(({x,y,z,hp})=>({x,y,z,hp}))}:null,arcLinks:game.arcLinks,
+  arcCharge:game.arcCharge===null?null:+arcChargeFraction().toFixed(3),arcLast:game.arcLast,
+  flail:{next:flailMoves[game.flailNext].name,move:game.flailSwing?flailMoves[game.flailSwing.index].name:null,
+    time:game.flailSwing?+game.flailSwing.time.toFixed(3):null,struck:game.flailSwing?.struck.size??0,queued:game.flailQueue},
   arrows:game.arrows.map(a=>({x:+a.x.toFixed(3),y:+a.y.toFixed(3),z:+a.z.toFixed(3),stuck:a.stuck})),
   spread:+game.pattern.toFixed(4),aimSpread:game.tracers.map(t=>[+t.yaw.toFixed(4),+t.pitch.toFixed(4)]),
   guns:game.guns.map((g,i)=>({id:weapons[i].id,...g})),fired:game.fired,hits:game.hits,killed:game.killed,checkpoint:game.checkpoint,
